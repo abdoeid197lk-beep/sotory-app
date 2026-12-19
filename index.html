@@ -565,6 +565,7 @@
     let shippingCache = [];
     let draftItems = [];
     let lastPrintQuote = null;
+    let editingProductId = null;
 
     const can = (perm) => {
       if (!currentUser) return false;
@@ -693,16 +694,58 @@
       const res = await api("/api/products");
       productsCache = res.products || [];
       const isAdmin = currentUser.role === "admin";
+      const canEdit = can("manage_products");
       document.getElementById("productsList").innerHTML = productsCache.map((p) => {
-        const badge = p.total_qty <= p.low_stock_threshold ? `<span class="badge badge-danger">أوشك على النفاد (${p.total_qty})</span>` : `<span class="badge badge-success">متاح: ${p.total_qty}</span>`;
+        const badge = p.total_qty <= p.low_stock_threshold
+          ? `<span class="badge badge-danger">أوشك على النفاد (${p.total_qty})</span>`
+          : `<span class="badge badge-success">متاح: ${p.total_qty}</span>`;
         const costInfo = isAdmin ? `<div style="font-size:11px;color:var(--text-muted);">جملة: ${p.wholesale_price} | تغليف: ${p.packaging_cost}</div>` : "";
-        return `<div class="list-item"><div><div style="font-weight:800;">${p.name}</div>${costInfo}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${p.selling_price} ج.م</div></div>${badge}</div>`;
+        const editBtn = canEdit ? `<button class="btn btn-outline btn-sm" onclick="editProduct(${p.id})">تعديل</button>` : "";
+        return `<div class="list-item">
+          <div>
+            <div style="font-weight:800;">${p.name}</div>
+            ${costInfo}
+            <div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${p.selling_price} ج.م</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+            ${badge}
+            ${editBtn}
+          </div>
+        </div>`;
       }).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد منتجات بعد</div>`;
 
       document.getElementById("itemProduct").innerHTML = `<option value="">اختر منتج</option>` + productsCache.map((p) => `<option value="${p.id}">${p.name} (${p.selling_price} ج.م)</option>`).join("");
     }
 
-    function toggleProdForm() { document.getElementById("prodFormBox").classList.toggle("hidden"); }
+    function toggleProdForm() {
+      const box = document.getElementById("prodFormBox");
+      if (box.classList.contains("hidden")) {
+        editingProductId = null;
+        document.getElementById("prodName").value = "";
+        document.getElementById("prodWholesale").value = 0;
+        document.getElementById("prodPkg").value = 5;
+        document.getElementById("prodQty").value = 0;
+        document.getElementById("prodPrice").value = 0;
+        document.getElementById("suggestedPriceHint").textContent = "0";
+      }
+      box.classList.toggle("hidden");
+    }
+
+    function editProduct(id) {
+      const p = productsCache.find((x) => x.id === id);
+      if (!p) return;
+      editingProductId = id;
+      document.getElementById("prodName").value = p.name;
+      document.getElementById("prodWholesale").value = p.wholesale_price || 0;
+      document.getElementById("prodPkg").value = p.packaging_cost || 0;
+      document.getElementById("prodQty").value = p.total_qty || 0;
+      document.getElementById("prodPrice").value = p.selling_price || 0;
+      const suggested = Math.round(((p.wholesale_price || 0) + (p.packaging_cost || 0)) * 1.3);
+      document.getElementById("suggestedPriceHint").textContent = suggested;
+      document.getElementById("prodFormBox").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function suggestPrice() {
       const s = Math.round(((Number(document.getElementById("prodWholesale").value) || 0) + (Number(document.getElementById("prodPkg").value) || 0)) * 1.3);
       document.getElementById("suggestedPriceHint").textContent = s;
@@ -710,18 +753,24 @@
     }
 
     async function saveProduct() {
+      const payload = {
+        name: document.getElementById("prodName").value.trim(),
+        wholesale_price: Number(document.getElementById("prodWholesale").value) || 0,
+        packaging_cost: Number(document.getElementById("prodPkg").value) || 0,
+        selling_price: Number(document.getElementById("prodPrice").value) || 0,
+        total_qty: Number(document.getElementById("prodQty").value) || 0,
+      };
       try {
-        await api("/api/products", {
-          method: "POST",
-          body: JSON.stringify({
-            name: document.getElementById("prodName").value.trim(),
-            wholesale_price: Number(document.getElementById("prodWholesale").value) || 0,
-            packaging_cost: Number(document.getElementById("prodPkg").value) || 0,
-            selling_price: Number(document.getElementById("prodPrice").value) || 0,
-            total_qty: Number(document.getElementById("prodQty").value) || 0,
-          }),
-        });
-        showToast("تم حفظ المنتج"); toggleProdForm(); loadProducts();
+        if (editingProductId) {
+          await api("/api/products/" + editingProductId, { method: "PUT", body: JSON.stringify(payload) });
+          showToast("تم تعديل المنتج بنجاح");
+        } else {
+          await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
+          showToast("تم حفظ المنتج");
+        }
+        editingProductId = null;
+        document.getElementById("prodFormBox").classList.add("hidden");
+        loadProducts();
       } catch (e) { showToast(e.message); }
     }
 
