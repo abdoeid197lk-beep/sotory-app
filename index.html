@@ -1,31 +1,817 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#333333">
-  <title>سطوري | Sotoury</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-512.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>براند سطوري | نظام الإدارة</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #333333; }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --border: #ECE7DF;
+      --primary: #8C5E35;
+      --primary-hover: #734B28;
+      --primary-soft: #F3ECE4;
+      --text: #2B2622;
+      --text-muted: #7A7168;
+      --success: #2E7D5B;
+      --success-soft: #EAF4EF;
+      --warning: #C4841D;
+      --warning-soft: #FBF3E4;
+      --danger: #B84A39;
+      --danger-soft: #F9EAE7;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --shadow: 0 4px 18px rgba(43, 38, 34, 0.05);
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    .hidden { display: none !important; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(250, 248, 245, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--primary);
+      color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .brand-title { font-weight: 800; font-size: 17px; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title { font-size: 15px; font-weight: 800; margin: 0 0 12px 0; display: flex; align-items: center; justify-content: space-between; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat-box {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-val { font-size: 19px; font-weight: 800; color: var(--text); }
+    .stat-val.success { color: var(--success); }
+    .stat-val.primary { color: var(--primary); }
+    .stat-val.warning { color: var(--warning); }
+
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: var(--radius-md); background: #fff; color: var(--text);
+      font-size: 14px; outline: none; transition: border 0.2s; margin-bottom: 10px;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: var(--radius-md); border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+
+    .list-item {
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 12px; margin-bottom: 10px; background: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .filter-btn {
+      white-space: nowrap; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff; color: var(--text-muted);
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 6px 12px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 11px; font-weight: 700; cursor: pointer; flex: 1;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 19px; line-height: 1.1; }
+
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card { max-width: 360px; width: 100%; text-align: center; padding: 28px 22px; }
+    .pin-input { text-align: center; letter-spacing: 8px; font-size: 22px; font-weight: 800; }
+
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,0.18);
     }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbwwhIWrC_OHylRpWTuZkr8yL1_fZyYv2N8moWU9evR2kails4B8zUIV1sMzqJU8Qp17Tw/exec" allow="clipboard-read; clipboard-write"></iframe>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="loginView" class="login-wrap">
+    <div class="card login-card">
+      <div class="brand-logo" style="width:54px;height:54px;font-size:26px;margin:0 auto 12px;">س</div>
+      <h2 style="margin:0 0 4px;">براند سطوري</h2>
+      <p style="margin:0 0 20px;color:var(--text-muted);font-size:13px;">أدخل رمز الدخول الخاص بك</p>
+      <input id="pinInput" type="password" inputmode="numeric" class="pin-input" placeholder="••••" />
+      <button class="btn btn-primary btn-block" onclick="login()">دخول للنظام</button>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header>
+      <div class="brand">
+        <div class="brand-logo">س</div>
+        <div>
+          <div class="brand-title">براند سطوري</div>
+          <div id="userRoleLabel" class="brand-sub">...</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="logout()">خروج</button>
+    </header>
+
+    <main class="container">
+      <section id="tabDashboard" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title">ملخص الأداء المالي</div>
+          <div class="grid-2">
+            <div class="stat-box">
+              <div class="stat-label">الكاش الداخل (المدفوع)</div>
+              <div id="statCashIn" class="stat-val success">0 ج.م</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">المتبقي عند العملاء</div>
+              <div id="statReceivables" class="stat-val warning">0 ج.م</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">إجمالي المبيعات</div>
+              <div id="statRevenue" class="stat-val">0 ج.م</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">صافي الربح الحقيقي</div>
+              <div id="statNetProfit" class="stat-val primary">0 ج.م</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">تنبيهات المخزون</div>
+          <div id="lowStockList" style="font-size:13px;color:var(--text-muted);">لا توجد منتجات قريبة من النفاد</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">إدارة سريعة</div>
+          <div class="grid-2">
+            <button class="btn btn-outline" onclick="downloadBackup()">تحميل نسخة احتياطية</button>
+            <button class="btn btn-primary" onclick="openTab('tabOrders')">عرض الفواتير</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabOrders" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>الفواتير والأوردرات</span>
+            <button class="btn btn-primary btn-sm" onclick="toggleOrderForm()">+ فاتورة جديدة</button>
+          </div>
+
+          <div id="orderFormBox" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+            <div class="grid-2">
+              <div>
+                <label>رقم تليفون العميل</label>
+                <input id="ordPhone" placeholder="010..." onblur="lookupCustomer()" />
+              </div>
+              <div>
+                <label>اسم العميل</label>
+                <input id="ordName" placeholder="اسم العميل" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label>المحافظة</label>
+                <select id="ordGov" onchange="applyShipping()"></select>
+              </div>
+              <div>
+                <label>سعر الشحن (ج.م)</label>
+                <input id="ordShipping" type="number" value="0" oninput="calcOrderTotals()" />
+              </div>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label>نوع الدفع</label>
+                <select id="ordPayType">
+                  <option value="deposit">عربون</option>
+                  <option value="cod">عند الاستلام</option>
+                  <option value="paid">مدفوع بالكامل</option>
+                </select>
+              </div>
+              <div>
+                <label>المدفوع / العربون</label>
+                <input id="ordPaid" type="number" value="0" oninput="calcOrderTotals()" />
+              </div>
+              <div>
+                <label>الخصم (ج.م)</label>
+                <input id="ordDiscount" type="number" value="0" oninput="calcOrderTotals()" />
+              </div>
+            </div>
+
+            <div class="card" style="background:var(--bg);box-shadow:none;padding:12px;">
+              <div class="card-title" style="font-size:13px;">إضافة بند للفاتورة</div>
+              <div class="grid-2">
+                <div>
+                  <label>نوع البند</label>
+                  <select id="itemType" onchange="onItemTypeChange()">
+                    <option value="product">منتج من الكتالوج</option>
+                    <option value="custom">أوردر مخصص / توزيعات</option>
+                  </select>
+                </div>
+                <div id="productSelectWrap">
+                  <label>المنتج</label>
+                  <select id="itemProduct" onchange="onProductPick()"></select>
+                </div>
+              </div>
+              <div id="colorSelectWrap" class="hidden">
+                <label>اللون</label>
+                <select id="itemColor"></select>
+              </div>
+              <div id="customTitleWrap" class="hidden">
+                <label>وصف البند المخصص</label>
+                <input id="itemCustomTitle" placeholder="مثال: بوكس توزيعات مخصص" />
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label>الكمية</label>
+                  <input id="itemQty" type="number" value="1" min="1" />
+                </div>
+                <div>
+                  <label>سعر البيع للوحدة (ج.م)</label>
+                  <input id="itemPrice" type="number" value="0" />
+                </div>
+              </div>
+              <div id="packageOptionWrap" class="hidden grid-2">
+                <div>
+                  <label>هل يوجد باكدج؟</label>
+                  <select id="itemHasPkg" onchange="togglePkgCost()">
+                    <option value="0">لا</option>
+                    <option value="1">نعم</option>
+                  </select>
+                </div>
+                <div id="pkgCostInputWrap" class="hidden">
+                  <label>تكلفة الباكدج (ج.م)</label>
+                  <input id="itemPkgCost" type="number" value="5" />
+                </div>
+              </div>
+              <button class="btn btn-outline btn-sm btn-block" onclick="addOrderItem()">+ إضافة البند للفاتورة</button>
+            </div>
+
+            <div id="orderItemsList"></div>
+
+            <div class="stat-box" style="margin:10px 0;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:700;">الإجمالي النهائي:</span>
+              <span id="orderTotalDisplay" class="stat-val primary">0 ج.م</span>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="saveOrder()">حفظ الفاتورة</button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <button class="filter-btn active" onclick="filterOrders('all', this)">الكل</button>
+          <button class="filter-btn" onclick="filterOrders('waiting_deposit', this)">بانتظار عربون</button>
+          <button class="filter-btn" onclick="filterOrders('in_progress', this)">قيد التنفيذ</button>
+          <button class="filter-btn" onclick="filterOrders('shipped', this)">تم الشحن</button>
+          <button class="filter-btn" onclick="filterOrders('completed', this)">مكتمل</button>
+        </div>
+
+        <div id="ordersList"></div>
+      </section>
+
+      <section id="tabProducts" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>المنتجات والمخزون</span>
+            <button id="btnToggleProdForm" class="btn btn-primary btn-sm hidden" onclick="toggleProdForm()">+ منتج جديد</button>
+          </div>
+
+          <div id="prodFormBox" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;">
+            <label>اسم المنتج</label>
+            <input id="prodName" placeholder="مثال: نوت بوك جلد" />
+            <div class="grid-3">
+              <div>
+                <label>سعر الجملة</label>
+                <input id="prodWholesale" type="number" value="0" oninput="suggestPrice()" />
+              </div>
+              <div>
+                <label>سعر التغليف</label>
+                <input id="prodPkg" type="number" value="5" oninput="suggestPrice()" />
+              </div>
+              <div>
+                <label>الكمية الكلية</label>
+                <input id="prodQty" type="number" value="0" />
+              </div>
+            </div>
+            <label>سعر البيع (المقترح بهامش 30%: <span id="suggestedPriceHint" style="color:var(--primary);">0</span> ج.م)</label>
+            <input id="prodPrice" type="number" value="0" />
+            <button class="btn btn-primary btn-block" onclick="saveProduct()">حفظ المنتج</button>
+          </div>
+        </div>
+
+        <div id="productsList"></div>
+      </section>
+
+      <section id="tabPrint" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title">حاسبة المطبوعات الذكية</div>
+          <div class="grid-2">
+            <div>
+              <label>المقاس</label>
+              <select id="prSize">
+                <option value="A4">A4</option>
+                <option value="A5">A5</option>
+              </select>
+            </div>
+            <div>
+              <label>نوع الطباعة</label>
+              <select id="prType">
+                <option value="bw">أبيض وأسود</option>
+                <option value="color">ألوان</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>الوجه</label>
+              <select id="prSides">
+                <option value="double">وش وضهر</option>
+                <option value="single">وش واحد</option>
+              </select>
+            </div>
+            <div>
+              <label>التقفيل</label>
+              <select id="prBind">
+                <option value="none">بدون</option>
+                <option value="staple">تدبيس</option>
+                <option value="spiral">تكعيب سلك</option>
+                <option value="softcover">بشر سوفت كافر</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>عدد الصفحات</label>
+              <input id="prPages" type="number" value="100" min="1" />
+            </div>
+            <div>
+              <label>عدد النسخ</label>
+              <input id="prCopies" type="number" value="1" min="1" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>هل يوجد باكدج؟</label>
+              <select id="prHasPkg" onchange="document.getElementById('prPkgWrap').classList.toggle('hidden', this.value==='0')">
+                <option value="0">لا</option>
+                <option value="1">نعم</option>
+              </select>
+            </div>
+            <div id="prPkgWrap" class="hidden">
+              <label>تكلفة الباكدج (ج.م)</label>
+              <input id="prPkgCost" type="number" value="5" />
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="calcPrintQuote()">احسب السعر</button>
+
+          <div id="printResultBox" class="stat-box hidden" style="margin-top:12px;text-align:center;">
+            <div class="stat-label">السعر النهائي للعميل</div>
+            <div id="printTotalPrice" class="stat-val primary" style="font-size:26px;">0 ج.م</div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyPrintQuote()">نسخ السعر للواتساب</button>
+              <button class="btn btn-success btn-sm" style="flex:1;" onclick="addPrintToOrder()">إضافة للفاتورة</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button id="navDashboard" class="nav-btn hidden" onclick="openTab('tabDashboard')">
+        <span class="nav-icon">📊</span><span>الرئيسية</span>
+      </button>
+      <button id="navOrders" class="nav-btn active" onclick="openTab('tabOrders')">
+        <span class="nav-icon">🧾</span><span>الفواتير</span>
+      </button>
+      <button id="navProducts" class="nav-btn" onclick="openTab('tabProducts')">
+        <span class="nav-icon">📦</span><span>المنتجات</span>
+      </button>
+      <button id="navPrint" class="nav-btn" onclick="openTab('tabPrint')">
+        <span class="nav-icon">🖨️</span><span>المطبوعات</span>
+      </button>
+    </nav>
+  </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+    const API_BASE = "https://sotoury-api.abdo-eid197lk.workers.dev";
+    let token = localStorage.getItem("sotoury_token") || "";
+    let currentUser = JSON.parse(localStorage.getItem("sotoury_user") || "null");
+    let productsCache = [];
+    let shippingCache = [];
+    let draftItems = [];
+    let lastPrintQuote = null;
+
+    const showToast = (msg) => {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2500);
+    };
+
+    const api = async (path, options = {}) => {
+      const res = await fetch(API_BASE + path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+          ...(options.headers || {}),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "حدث خطأ");
+      return data;
+    };
+
+    async function login() {
+      const pin_code = document.getElementById("pinInput").value.trim();
+      if (!pin_code) return showToast("أدخل رمز الدخول");
+      try {
+        const res = await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ pin_code }),
+        });
+        token = res.token;
+        currentUser = res.user;
+        localStorage.setItem("sotoury_token", token);
+        localStorage.setItem("sotoury_user", JSON.stringify(currentUser));
+        initApp();
+      } catch (e) {
+        showToast("رمز الدخول غير صحيح");
+      }
     }
+
+    function logout() {
+      localStorage.removeItem("sotoury_token");
+      localStorage.removeItem("sotoury_user");
+      location.reload();
+    }
+
+    function openTab(tabId) {
+      document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      const navId = tabId.replace("tab", "nav");
+      const btn = document.getElementById(navId);
+      if (btn) btn.classList.add("active");
+    }
+
+    async function initApp() {
+      if (!token || !currentUser) return;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      const isAdmin = currentUser.role === "admin";
+      document.getElementById("userRoleLabel").textContent = isAdmin ? currentUser.name + " (مدير)" : currentUser.name + " (مشرفة)";
+
+      if (isAdmin) {
+        document.getElementById("navDashboard").classList.remove("hidden");
+        document.getElementById("btnToggleProdForm").classList.remove("hidden");
+        openTab("tabDashboard");
+        loadDashboard();
+      } else {
+        openTab("tabOrders");
+      }
+
+      await Promise.all([loadShipping(), loadProducts(), loadOrders("all")]);
+    }
+
+    async function loadDashboard() {
+      try {
+        const d = await api("/api/dashboard");
+        document.getElementById("statCashIn").textContent = d.cash_in + " ج.م";
+        document.getElementById("statReceivables").textContent = d.receivables + " ج.م";
+        document.getElementById("statRevenue").textContent = d.revenue + " ج.م";
+        document.getElementById("statNetProfit").textContent = d.net_profit + " ج.م";
+        const lowBox = document.getElementById("lowStockList");
+        if (d.low_stock && d.low_stock.length) {
+          lowBox.innerHTML = d.low_stock
+            .map((p) => `<div class="list-item"><span>${p.name}</span><span class="badge badge-danger">متبقي ${p.total_qty}</span></div>`)
+            .join("");
+        } else {
+          lowBox.innerHTML = "كل المنتجات متوفرة بكميات ممتازة";
+        }
+      } catch (e) {}
+    }
+
+    async function loadShipping() {
+      const res = await api("/api/shipping");
+      shippingCache = res.shipping || [];
+      const sel = document.getElementById("ordGov");
+      sel.innerHTML = `<option value="">اختر المحافظة</option>` + shippingCache.map((s) => `<option value="${s.governorate}" data-cost="${s.cost}">${s.governorate} (${s.cost} ج.م)</option>`).join("");
+    }
+
+    function applyShipping() {
+      const sel = document.getElementById("ordGov");
+      const opt = sel.options[sel.selectedIndex];
+      const cost = opt ? opt.getAttribute("data-cost") || 0 : 0;
+      document.getElementById("ordShipping").value = cost;
+      calcOrderTotals();
+    }
+
+    async function loadProducts() {
+      const res = await api("/api/products");
+      productsCache = res.products || [];
+      const isAdmin = currentUser.role === "admin";
+      const list = document.getElementById("productsList");
+      list.innerHTML = productsCache
+        .map((p) => {
+          const badge = p.total_qty <= p.low_stock_threshold ? `<span class="badge badge-danger">أوشك على النفاد (${p.total_qty})</span>` : `<span class="badge badge-success">متاح: ${p.total_qty}</span>`;
+          const costInfo = isAdmin ? `<div style="font-size:11px;color:var(--text-muted);">جملة: ${p.wholesale_price} | تغليف: ${p.packaging_cost}</div>` : "";
+          return `<div class="list-item"><div><div style="font-weight:800;">${p.name}</div>${costInfo}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${p.selling_price} ج.م</div></div>${badge}</div>`;
+        })
+        .join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد منتجات بعد</div>`;
+
+      const sel = document.getElementById("itemProduct");
+      sel.innerHTML = `<option value="">اختر منتج</option>` + productsCache.map((p) => `<option value="${p.id}" data-price="${p.selling_price}">${p.name} (${p.selling_price} ج.م)</option>`).join("");
+    }
+
+    function toggleProdForm() {
+      document.getElementById("prodFormBox").classList.toggle("hidden");
+    }
+
+    function suggestPrice() {
+      const w = Number(document.getElementById("prodWholesale").value) || 0;
+      const pk = Number(document.getElementById("prodPkg").value) || 0;
+      const s = Math.round((w + pk) * 1.3);
+      document.getElementById("suggestedPriceHint").textContent = s;
+      document.getElementById("prodPrice").value = s;
+    }
+
+    async function saveProduct() {
+      try {
+        await api("/api/products", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("prodName").value.trim(),
+            wholesale_price: Number(document.getElementById("prodWholesale").value) || 0,
+            packaging_cost: Number(document.getElementById("prodPkg").value) || 0,
+            selling_price: Number(document.getElementById("prodPrice").value) || 0,
+            total_qty: Number(document.getElementById("prodQty").value) || 0,
+          }),
+        });
+        showToast("تم حفظ المنتج");
+        toggleProdForm();
+        loadProducts();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function toggleOrderForm() {
+      document.getElementById("orderFormBox").classList.toggle("hidden");
+    }
+
+    async function lookupCustomer() {
+      const q = document.getElementById("ordPhone").value.trim();
+      if (q.length < 4) return;
+      try {
+        const res = await api("/api/customers?q=" + encodeURIComponent(q));
+        if (res.customers && res.customers.length) {
+          const c = res.customers[0];
+          document.getElementById("ordName").value = c.name;
+          if (c.governorate) {
+            document.getElementById("ordGov").value = c.governorate;
+            applyShipping();
+          }
+          showToast("تم استدعاء بيانات العميل");
+        }
+      } catch (e) {}
+    }
+
+    function onItemTypeChange() {
+      const t = document.getElementById("itemType").value;
+      document.getElementById("productSelectWrap").classList.toggle("hidden", t !== "product");
+      document.getElementById("customTitleWrap").classList.toggle("hidden", t !== "custom");
+      document.getElementById("packageOptionWrap").classList.toggle("hidden", t !== "custom");
+      if (t === "custom") document.getElementById("colorSelectWrap").classList.add("hidden");
+    }
+
+    function togglePkgCost() {
+      const show = document.getElementById("itemHasPkg").value === "1";
+      document.getElementById("pkgCostInputWrap").classList.toggle("hidden", !show);
+    }
+
+    function onProductPick() {
+      const id = Number(document.getElementById("itemProduct").value);
+      const p = productsCache.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById("itemPrice").value = p.selling_price;
+      const cWrap = document.getElementById("colorSelectWrap");
+      const cSel = document.getElementById("itemColor");
+      if (p.colors && p.colors.length) {
+        cWrap.classList.remove("hidden");
+        cSel.innerHTML = p.colors.map((c) => `<option value="${c.id}">${c.color_name} (${c.qty})</option>`).join("");
+      } else {
+        cWrap.classList.add("hidden");
+      }
+    }
+
+    function addOrderItem() {
+      const type = document.getElementById("itemType").value;
+      const qty = Number(document.getElementById("itemQty").value) || 1;
+      const price = Number(document.getElementById("itemPrice").value) || 0;
+      const hasPkg = type === "custom" && document.getElementById("itemHasPkg").value === "1";
+      const pkgCost = hasPkg ? Number(document.getElementById("itemPkgCost").value) || 0 : 0;
+
+      if (type === "product") {
+        const pid = Number(document.getElementById("itemProduct").value);
+        const p = productsCache.find((x) => x.id === pid);
+        if (!p) return showToast("اختر منتج أولاً");
+        const colorId = document.getElementById("colorSelectWrap").classList.contains("hidden") ? null : Number(document.getElementById("itemColor").value);
+        draftItems.push({ item_type: "product", product_id: pid, color_id: colorId, title: p.name, qty, unit_price: price, has_package: false, package_cost: 0 });
+      } else {
+        const title = document.getElementById("itemCustomTitle").value.trim() || "بند مخصص";
+        draftItems.push({ item_type: "custom", title, qty, unit_price: price, has_package: hasPkg, package_cost: pkgCost });
+      }
+      renderDraftItems();
+      calcOrderTotals();
+    }
+
+    function renderDraftItems() {
+      document.getElementById("orderItemsList").innerHTML = draftItems
+        .map((it, i) => `<div class="list-item" style="padding:8px 12px;"><span>${it.title} × ${it.qty}</span><div style="display:flex;align-items:center;gap:8px;"><b>${it.qty * it.unit_price} ج.م</b><button class="btn btn-danger btn-sm" onclick="draftItems.splice(${i},1);renderDraftItems();calcOrderTotals();">×</button></div></div>`)
+        .join("");
+    }
+
+    function calcOrderTotals() {
+      const sub = draftItems.reduce((a, b) => a + b.qty * b.unit_price, 0);
+      const disc = Number(document.getElementById("ordDiscount").value) || 0;
+      const ship = Number(document.getElementById("ordShipping").value) || 0;
+      document.getElementById("orderTotalDisplay").textContent = Math.max(0, sub - disc + ship) + " ج.م";
+    }
+
+    async function saveOrder() {
+      if (!draftItems.length) return showToast("أضف بند واحد على الأقل");
+      try {
+        await api("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            customer_name: document.getElementById("ordName").value.trim(),
+            customer_phone: document.getElementById("ordPhone").value.trim(),
+            governorate: document.getElementById("ordGov").value,
+            shipping_cost: Number(document.getElementById("ordShipping").value) || 0,
+            discount: Number(document.getElementById("ordDiscount").value) || 0,
+            paid_amount: Number(document.getElementById("ordPaid").value) || 0,
+            payment_type: document.getElementById("ordPayType").value,
+            items: draftItems,
+          }),
+        });
+        showToast("تم حفظ الفاتورة بنجاح");
+        draftItems = [];
+        renderDraftItems();
+        toggleOrderForm();
+        loadOrders("all");
+        loadProducts();
+        if (currentUser.role === "admin") loadDashboard();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function filterOrders(status, btn) {
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadOrders(status);
+    }
+
+    async function loadOrders(status) {
+      const res = await api("/api/orders?status=" + status);
+      const list = document.getElementById("ordersList");
+      list.innerHTML = (res.orders || [])
+        .map((o) => {
+          const waMsg = encodeURIComponent(`أهلاً ${o.customer_name}، تفاصيل طلبك من براند سطوري (${o.order_number}):\nالإجمالي: ${o.total_amount} ج.م\nالمدفوع: ${o.paid_amount} ج.م\nالمتبقي: ${o.remaining_amount} ج.م`);
+          const phone = String(o.customer_phone || "").replace(/^0/, "20");
+          return `<div class="card" style="padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <b>${o.order_number} - ${o.customer_name}</b>
+              <span class="badge badge-primary">${o.total_amount} ج.م</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+              ${o.governorate || ""} | مدفوع: ${o.paid_amount} ج.م | متبقي: <b>${o.remaining_amount} ج.م</b>
+            </div>
+            <a class="btn btn-success btn-sm" href="https://wa.me/${phone}?text=${waMsg}" target="_blank" style="text-decoration:none;">واتساب العميل</a>
+          </div>`;
+        })
+        .join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد فواتير في هذا القسم</div>`;
+    }
+
+    async function calcPrintQuote() {
+      try {
+        const res = await api("/api/print/quote", {
+          method: "POST",
+          body: JSON.stringify({
+            paper_size: document.getElementById("prSize").value,
+            print_type: document.getElementById("prType").value,
+            sides: document.getElementById("prSides").value,
+            binding_type: document.getElementById("prBind").value,
+            pages: Number(document.getElementById("prPages").value) || 1,
+            copies: Number(document.getElementById("prCopies").value) || 1,
+            has_package: document.getElementById("prHasPkg").value === "1",
+            package_cost: Number(document.getElementById("prPkgCost").value) || 0,
+          }),
+        });
+        lastPrintQuote = res;
+        document.getElementById("printTotalPrice").textContent = res.total_price + " ج.م";
+        document.getElementById("printResultBox").classList.remove("hidden");
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function copyPrintQuote() {
+      if (!lastPrintQuote) return;
+      const text = `تسعير الطباعة من براند سطوري:\nالمقاس: ${document.getElementById("prSize").value} | الصفحات: ${document.getElementById("prPages").value} | النسخ: ${document.getElementById("prCopies").value}\nالسعر النهائي: ${lastPrintQuote.total_price} ج.م`;
+      navigator.clipboard.writeText(text);
+      showToast("تم نسخ السعر للواتساب");
+    }
+
+    function addPrintToOrder() {
+      if (!lastPrintQuote) return;
+      const copies = Number(document.getElementById("prCopies").value) || 1;
+      draftItems.push({
+        item_type: "print",
+        title: `مطبوعات ${document.getElementById("prSize").value} (${document.getElementById("prPages").value} ص)`,
+        qty: copies,
+        unit_price: lastPrintQuote.unit_price,
+        has_package: document.getElementById("prHasPkg").value === "1",
+        package_cost: Number(document.getElementById("prPkgCost").value) || 0,
+      });
+      openTab("tabOrders");
+      document.getElementById("orderFormBox").classList.remove("hidden");
+      renderDraftItems();
+      calcOrderTotals();
+      showToast("تمت إضافة المطبوعات للفاتورة");
+    }
+
+    async function downloadBackup() {
+      try {
+        const dump = await api("/api/backup");
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `sotoury-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        showToast("تم تحميل النسخة الاحتياطية");
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    initApp();
   </script>
 </body>
 </html>
