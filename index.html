@@ -31,7 +31,6 @@
 
     * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
-
     .hidden { display: none !important; }
 
     header {
@@ -107,6 +106,22 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
 
+    .more-menu-item {
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px; margin-bottom: 10px; background: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; font-weight: 700; font-size: 14px;
+    }
+    .more-menu-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+    .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .perm-check {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;
+      background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px;
+      cursor: pointer; margin-bottom: 0; color: var(--text);
+    }
+    .perm-check input { width: auto; margin: 0; accent-color: var(--primary); }
+
     .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
     .filter-btn {
       white-space: nowrap; padding: 6px 12px; border-radius: 999px;
@@ -119,7 +134,7 @@
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
       background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 8px 6px 12px;
+      display: flex; justify-content: space-around; padding: 8px 4px 12px;
     }
     .nav-btn {
       background: none; border: none; color: var(--text-muted);
@@ -129,9 +144,7 @@
     .nav-btn.active { color: var(--primary); }
     .nav-icon { font-size: 19px; line-height: 1.1; }
 
-    .login-wrap {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .login-card { max-width: 360px; width: 100%; text-align: center; padding: 28px 22px; }
     .pin-input { text-align: center; letter-spacing: 8px; font-size: 22px; font-weight: 800; }
 
@@ -196,21 +209,13 @@
           <div class="card-title">تنبيهات المخزون</div>
           <div id="lowStockList" style="font-size:13px;color:var(--text-muted);">لا توجد منتجات قريبة من النفاد</div>
         </div>
-
-        <div class="card">
-          <div class="card-title">إدارة سريعة</div>
-          <div class="grid-2">
-            <button class="btn btn-outline" onclick="downloadBackup()">تحميل نسخة احتياطية</button>
-            <button class="btn btn-primary" onclick="openTab('tabOrders')">عرض الفواتير</button>
-          </div>
-        </div>
       </section>
 
       <section id="tabOrders" class="tab-section hidden">
         <div class="card">
           <div class="card-title">
             <span>الفواتير والأوردرات</span>
-            <button class="btn btn-primary btn-sm" onclick="toggleOrderForm()">+ فاتورة جديدة</button>
+            <button id="btnNewOrder" class="btn btn-primary btn-sm" onclick="toggleOrderForm()">+ فاتورة جديدة</button>
           </div>
 
           <div id="orderFormBox" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
@@ -303,7 +308,6 @@
             </div>
 
             <div id="orderItemsList"></div>
-
             <div class="stat-box" style="margin:10px 0;display:flex;justify-content:space-between;align-items:center;">
               <span style="font-weight:700;">الإجمالي النهائي:</span>
               <span id="orderTotalDisplay" class="stat-val primary">0 ج.م</span>
@@ -419,12 +423,116 @@
           <button class="btn btn-primary btn-block" onclick="calcPrintQuote()">احسب السعر</button>
 
           <div id="printResultBox" class="stat-box hidden" style="margin-top:12px;text-align:center;">
+            <div id="printTierBadge" class="badge badge-primary" style="margin-bottom:6px;">شريحة قياسية</div>
             <div class="stat-label">السعر النهائي للعميل</div>
             <div id="printTotalPrice" class="stat-val primary" style="font-size:26px;">0 ج.م</div>
+            <div id="printAdminProfit" class="hidden" style="font-size:12px;color:var(--success);font-weight:700;margin-top:4px;"></div>
             <div style="display:flex;gap:8px;margin-top:10px;">
               <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyPrintQuote()">نسخ السعر للواتساب</button>
               <button class="btn btn-success btn-sm" style="flex:1;" onclick="addPrintToOrder()">إضافة للفاتورة</button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tabMore" class="tab-section hidden">
+        <div id="moreMenuView">
+          <div id="menuCustomers" class="more-menu-item hidden" onclick="openSubView('subCustomers')">
+            <span>👥 قاعدة بيانات العملاء</span><span>‹</span>
+          </div>
+          <div id="menuUsers" class="more-menu-item hidden" onclick="openSubView('subUsers')">
+            <span>🛡️ إدارة المشرفات والصلاحيات</span><span>‹</span>
+          </div>
+          <div id="menuSettings" class="more-menu-item hidden" onclick="openSubView('subSettings')">
+            <span>⚙️ إعدادات أسعار المطبوعات والشحن</span><span>‹</span>
+          </div>
+          <div id="menuBackup" class="more-menu-item hidden" onclick="downloadBackup()">
+            <span>💾 تحميل نسخة احتياطية (JSON)</span><span>↓</span>
+          </div>
+        </div>
+
+        <div id="subCustomers" class="hidden">
+          <div class="card">
+            <div class="card-title">
+              <span>العملاء</span>
+              <button class="btn btn-outline btn-sm" onclick="backToMore()">رجوع</button>
+            </div>
+            <input id="custSearch" placeholder="ابحث بالاسم أو رقم التليفون..." oninput="loadCustomers()" />
+          </div>
+          <div id="customersList"></div>
+        </div>
+
+        <div id="subUsers" class="hidden">
+          <div class="card">
+            <div class="card-title">
+              <span>إدارة المشرفات والصلاحيات</span>
+              <button class="btn btn-outline btn-sm" onclick="backToMore()">رجوع</button>
+            </div>
+            <label>اسم المشرفة</label>
+            <input id="newUserName" placeholder="مثال: سارة" />
+            <label>رمز الدخول (PIN)</label>
+            <input id="newUserPin" placeholder="مثال: 5588" />
+            <label>حدد الصلاحيات المسموح بها:</label>
+            <div class="perm-grid">
+              <label class="perm-check"><input type="checkbox" id="perm_create_orders" checked /> إنشاء فواتير</label>
+              <label class="perm-check"><input type="checkbox" id="perm_use_print" checked /> حاسبة المطبوعات</label>
+              <label class="perm-check"><input type="checkbox" id="perm_view_customers" checked /> عرض العملاء</label>
+              <label class="perm-check"><input type="checkbox" id="perm_view_products" checked /> عرض المنتجات</label>
+              <label class="perm-check"><input type="checkbox" id="perm_manage_products" /> إضافة/تعديل منتجات</label>
+              <label class="perm-check"><input type="checkbox" id="perm_view_dashboard" /> عرض الأرباح</label>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="createSupervisor()">إضافة المشرفة</button>
+          </div>
+          <div id="usersList"></div>
+        </div>
+
+        <div id="subSettings" class="hidden">
+          <div class="card">
+            <div class="card-title">
+              <span>إعدادات المطبوعات (الشريحتين)</span>
+              <button class="btn btn-outline btn-sm" onclick="backToMore()">رجوع</button>
+            </div>
+            <label>حد الكمية للخصم (عدد الورق)</label>
+            <input id="set_print_tier_threshold" type="number" value="100" />
+
+            <div style="font-size:13px;font-weight:800;margin:8px 0 6px;color:var(--primary);">سعر البيع للأقل من الحد (ج.م للورقة)</div>
+            <div class="grid-2">
+              <div><label>A4 أبيض وأسود (وش)</label><input id="set_print_sell_small_a4_bw_single" type="number" step="0.05" /></div>
+              <div><label>A4 أبيض وأسود (وش وضهر)</label><input id="set_print_sell_small_a4_bw_double" type="number" step="0.05" /></div>
+              <div><label>A4 ألوان (وش)</label><input id="set_print_sell_small_a4_color_single" type="number" step="0.05" /></div>
+              <div><label>A4 ألوان (وش وضهر)</label><input id="set_print_sell_small_a4_color_double" type="number" step="0.05" /></div>
+              <div><label>A5 أبيض وأسود (وش)</label><input id="set_print_sell_small_a5_bw_single" type="number" step="0.05" /></div>
+              <div><label>A5 أبيض وأسود (وش وضهر)</label><input id="set_print_sell_small_a5_bw_double" type="number" step="0.05" /></div>
+            </div>
+
+            <div style="font-size:13px;font-weight:800;margin:8px 0 6px;color:var(--success);">سعر البيع لـ 100 ورقة فأكثر (ج.م للورقة)</div>
+            <div class="grid-2">
+              <div><label>A4 أبيض وأسود (وش)</label><input id="set_print_sell_bulk_a4_bw_single" type="number" step="0.05" /></div>
+              <div><label>A4 أبيض وأسود (وش وضهر)</label><input id="set_print_sell_bulk_a4_bw_double" type="number" step="0.05" /></div>
+              <div><label>A4 ألوان (وش)</label><input id="set_print_sell_bulk_a4_color_single" type="number" step="0.05" /></div>
+              <div><label>A4 ألوان (وش وضهر)</label><input id="set_print_sell_bulk_a4_color_double" type="number" step="0.05" /></div>
+              <div><label>A5 أبيض وأسود (وش)</label><input id="set_print_sell_bulk_a5_bw_single" type="number" step="0.05" /></div>
+              <div><label>A5 أبيض وأسود (وش وضهر)</label><input id="set_print_sell_bulk_a5_bw_double" type="number" step="0.05" /></div>
+            </div>
+
+            <div style="font-size:13px;font-weight:800;margin:8px 0 6px;">التكلفة الفعلية عليك (لحساب الربح فقط)</div>
+            <div class="grid-2">
+              <div><label>رزمة A4 (500 ورقة)</label><input id="set_paper_ream_a4" type="number" /></div>
+              <div><label>رزمة A5 (500 ورقة)</label><input id="set_paper_ream_a5" type="number" /></div>
+              <div><label>حبر أبيض وأسود / وجه</label><input id="set_ink_bw_per_side" type="number" step="0.01" /></div>
+              <div><label>حبر ألوان / وجه</label><input id="set_ink_color_per_side" type="number" step="0.01" /></div>
+            </div>
+
+            <button class="btn btn-primary btn-block" onclick="saveSettings()">حفظ إعدادات الأسعار</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">إضافة / تعديل سعر شحن محافظة</div>
+            <div class="grid-2">
+              <input id="shipGovName" placeholder="اسم المحافظة" />
+              <input id="shipGovCost" type="number" placeholder="السعر (ج.م)" />
+            </div>
+            <button class="btn btn-outline btn-block" onclick="saveShippingRate()">حفظ سعر الشحن</button>
           </div>
         </div>
       </section>
@@ -437,11 +545,14 @@
       <button id="navOrders" class="nav-btn active" onclick="openTab('tabOrders')">
         <span class="nav-icon">🧾</span><span>الفواتير</span>
       </button>
-      <button id="navProducts" class="nav-btn" onclick="openTab('tabProducts')">
+      <button id="navProducts" class="nav-btn hidden" onclick="openTab('tabProducts')">
         <span class="nav-icon">📦</span><span>المنتجات</span>
       </button>
-      <button id="navPrint" class="nav-btn" onclick="openTab('tabPrint')">
+      <button id="navPrint" class="nav-btn hidden" onclick="openTab('tabPrint')">
         <span class="nav-icon">🖨️</span><span>المطبوعات</span>
+      </button>
+      <button id="navMore" class="nav-btn" onclick="openTab('tabMore')">
+        <span class="nav-icon">☰</span><span>المزيد</span>
       </button>
     </nav>
   </div>
@@ -454,6 +565,12 @@
     let shippingCache = [];
     let draftItems = [];
     let lastPrintQuote = null;
+
+    const can = (perm) => {
+      if (!currentUser) return false;
+      if (currentUser.role === "admin") return true;
+      return Boolean(currentUser.permissions && currentUser.permissions[perm]);
+    };
 
     const showToast = (msg) => {
       const el = document.getElementById("toast");
@@ -480,10 +597,7 @@
       const pin_code = document.getElementById("pinInput").value.trim();
       if (!pin_code) return showToast("أدخل رمز الدخول");
       try {
-        const res = await api("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ pin_code }),
-        });
+        const res = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ pin_code }) });
         token = res.token;
         currentUser = res.user;
         localStorage.setItem("sotoury_token", token);
@@ -504,9 +618,22 @@
       document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
       document.getElementById(tabId).classList.remove("hidden");
       document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-      const navId = tabId.replace("tab", "nav");
-      const btn = document.getElementById(navId);
+      const btn = document.getElementById(tabId.replace("tab", "nav"));
       if (btn) btn.classList.add("active");
+      if (tabId === "tabMore") backToMore();
+    }
+
+    function openSubView(id) {
+      document.getElementById("moreMenuView").classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+      if (id === "subCustomers") loadCustomers();
+      if (id === "subUsers") loadUsers();
+      if (id === "subSettings") loadSettingsForm();
+    }
+
+    function backToMore() {
+      ["subCustomers", "subUsers", "subSettings"].forEach((id) => document.getElementById(id).classList.add("hidden"));
+      document.getElementById("moreMenuView").classList.remove("hidden");
     }
 
     async function initApp() {
@@ -516,16 +643,23 @@
       const isAdmin = currentUser.role === "admin";
       document.getElementById("userRoleLabel").textContent = isAdmin ? currentUser.name + " (مدير)" : currentUser.name + " (مشرفة)";
 
+      if (can("view_dashboard")) document.getElementById("navDashboard").classList.remove("hidden");
+      if (can("view_products") || can("manage_products")) document.getElementById("navProducts").classList.remove("hidden");
+      if (can("manage_products")) document.getElementById("btnToggleProdForm").classList.remove("hidden");
+      if (can("use_print")) document.getElementById("navPrint").classList.remove("hidden");
+      if (!can("create_orders")) document.getElementById("btnNewOrder").classList.add("hidden");
+
+      if (can("view_customers")) document.getElementById("menuCustomers").classList.remove("hidden");
       if (isAdmin) {
-        document.getElementById("navDashboard").classList.remove("hidden");
-        document.getElementById("btnToggleProdForm").classList.remove("hidden");
-        openTab("tabDashboard");
-        loadDashboard();
-      } else {
-        openTab("tabOrders");
+        document.getElementById("menuUsers").classList.remove("hidden");
+        document.getElementById("menuSettings").classList.remove("hidden");
+        document.getElementById("menuBackup").classList.remove("hidden");
       }
 
-      await Promise.all([loadShipping(), loadProducts(), loadOrders("all")]);
+      if (can("view_dashboard")) { openTab("tabDashboard"); loadDashboard(); }
+      else { openTab("tabOrders"); }
+
+      await Promise.all([loadShipping(), (can("view_products") || can("create_orders") || can("manage_products")) ? loadProducts() : null, loadOrders("all")]);
     }
 
     async function loadDashboard() {
@@ -536,28 +670,22 @@
         document.getElementById("statRevenue").textContent = d.revenue + " ج.م";
         document.getElementById("statNetProfit").textContent = d.net_profit + " ج.م";
         const lowBox = document.getElementById("lowStockList");
-        if (d.low_stock && d.low_stock.length) {
-          lowBox.innerHTML = d.low_stock
-            .map((p) => `<div class="list-item"><span>${p.name}</span><span class="badge badge-danger">متبقي ${p.total_qty}</span></div>`)
-            .join("");
-        } else {
-          lowBox.innerHTML = "كل المنتجات متوفرة بكميات ممتازة";
-        }
+        lowBox.innerHTML = d.low_stock && d.low_stock.length
+          ? d.low_stock.map((p) => `<div class="list-item"><span>${p.name}</span><span class="badge badge-danger">متبقي ${p.total_qty}</span></div>`).join("")
+          : "كل المنتجات متوفرة بكميات ممتازة";
       } catch (e) {}
     }
 
     async function loadShipping() {
       const res = await api("/api/shipping");
       shippingCache = res.shipping || [];
-      const sel = document.getElementById("ordGov");
-      sel.innerHTML = `<option value="">اختر المحافظة</option>` + shippingCache.map((s) => `<option value="${s.governorate}" data-cost="${s.cost}">${s.governorate} (${s.cost} ج.م)</option>`).join("");
+      document.getElementById("ordGov").innerHTML = `<option value="">اختر المحافظة</option>` + shippingCache.map((s) => `<option value="${s.governorate}" data-cost="${s.cost}">${s.governorate} (${s.cost} ج.م)</option>`).join("");
     }
 
     function applyShipping() {
       const sel = document.getElementById("ordGov");
       const opt = sel.options[sel.selectedIndex];
-      const cost = opt ? opt.getAttribute("data-cost") || 0 : 0;
-      document.getElementById("ordShipping").value = cost;
+      document.getElementById("ordShipping").value = opt ? opt.getAttribute("data-cost") || 0 : 0;
       calcOrderTotals();
     }
 
@@ -565,27 +693,18 @@
       const res = await api("/api/products");
       productsCache = res.products || [];
       const isAdmin = currentUser.role === "admin";
-      const list = document.getElementById("productsList");
-      list.innerHTML = productsCache
-        .map((p) => {
-          const badge = p.total_qty <= p.low_stock_threshold ? `<span class="badge badge-danger">أوشك على النفاد (${p.total_qty})</span>` : `<span class="badge badge-success">متاح: ${p.total_qty}</span>`;
-          const costInfo = isAdmin ? `<div style="font-size:11px;color:var(--text-muted);">جملة: ${p.wholesale_price} | تغليف: ${p.packaging_cost}</div>` : "";
-          return `<div class="list-item"><div><div style="font-weight:800;">${p.name}</div>${costInfo}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${p.selling_price} ج.م</div></div>${badge}</div>`;
-        })
-        .join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد منتجات بعد</div>`;
+      document.getElementById("productsList").innerHTML = productsCache.map((p) => {
+        const badge = p.total_qty <= p.low_stock_threshold ? `<span class="badge badge-danger">أوشك على النفاد (${p.total_qty})</span>` : `<span class="badge badge-success">متاح: ${p.total_qty}</span>`;
+        const costInfo = isAdmin ? `<div style="font-size:11px;color:var(--text-muted);">جملة: ${p.wholesale_price} | تغليف: ${p.packaging_cost}</div>` : "";
+        return `<div class="list-item"><div><div style="font-weight:800;">${p.name}</div>${costInfo}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${p.selling_price} ج.م</div></div>${badge}</div>`;
+      }).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد منتجات بعد</div>`;
 
-      const sel = document.getElementById("itemProduct");
-      sel.innerHTML = `<option value="">اختر منتج</option>` + productsCache.map((p) => `<option value="${p.id}" data-price="${p.selling_price}">${p.name} (${p.selling_price} ج.م)</option>`).join("");
+      document.getElementById("itemProduct").innerHTML = `<option value="">اختر منتج</option>` + productsCache.map((p) => `<option value="${p.id}">${p.name} (${p.selling_price} ج.م)</option>`).join("");
     }
 
-    function toggleProdForm() {
-      document.getElementById("prodFormBox").classList.toggle("hidden");
-    }
-
+    function toggleProdForm() { document.getElementById("prodFormBox").classList.toggle("hidden"); }
     function suggestPrice() {
-      const w = Number(document.getElementById("prodWholesale").value) || 0;
-      const pk = Number(document.getElementById("prodPkg").value) || 0;
-      const s = Math.round((w + pk) * 1.3);
+      const s = Math.round(((Number(document.getElementById("prodWholesale").value) || 0) + (Number(document.getElementById("prodPkg").value) || 0)) * 1.3);
       document.getElementById("suggestedPriceHint").textContent = s;
       document.getElementById("prodPrice").value = s;
     }
@@ -602,17 +721,11 @@
             total_qty: Number(document.getElementById("prodQty").value) || 0,
           }),
         });
-        showToast("تم حفظ المنتج");
-        toggleProdForm();
-        loadProducts();
-      } catch (e) {
-        showToast(e.message);
-      }
+        showToast("تم حفظ المنتج"); toggleProdForm(); loadProducts();
+      } catch (e) { showToast(e.message); }
     }
 
-    function toggleOrderForm() {
-      document.getElementById("orderFormBox").classList.toggle("hidden");
-    }
+    function toggleOrderForm() { document.getElementById("orderFormBox").classList.toggle("hidden"); }
 
     async function lookupCustomer() {
       const q = document.getElementById("ordPhone").value.trim();
@@ -620,12 +733,8 @@
       try {
         const res = await api("/api/customers?q=" + encodeURIComponent(q));
         if (res.customers && res.customers.length) {
-          const c = res.customers[0];
-          document.getElementById("ordName").value = c.name;
-          if (c.governorate) {
-            document.getElementById("ordGov").value = c.governorate;
-            applyShipping();
-          }
+          document.getElementById("ordName").value = res.customers[0].name;
+          if (res.customers[0].governorate) { document.getElementById("ordGov").value = res.customers[0].governorate; applyShipping(); }
           showToast("تم استدعاء بيانات العميل");
         }
       } catch (e) {}
@@ -640,23 +749,18 @@
     }
 
     function togglePkgCost() {
-      const show = document.getElementById("itemHasPkg").value === "1";
-      document.getElementById("pkgCostInputWrap").classList.toggle("hidden", !show);
+      document.getElementById("pkgCostInputWrap").classList.toggle("hidden", document.getElementById("itemHasPkg").value !== "1");
     }
 
     function onProductPick() {
-      const id = Number(document.getElementById("itemProduct").value);
-      const p = productsCache.find((x) => x.id === id);
+      const p = productsCache.find((x) => x.id === Number(document.getElementById("itemProduct").value));
       if (!p) return;
       document.getElementById("itemPrice").value = p.selling_price;
       const cWrap = document.getElementById("colorSelectWrap");
-      const cSel = document.getElementById("itemColor");
       if (p.colors && p.colors.length) {
         cWrap.classList.remove("hidden");
-        cSel.innerHTML = p.colors.map((c) => `<option value="${c.id}">${c.color_name} (${c.qty})</option>`).join("");
-      } else {
-        cWrap.classList.add("hidden");
-      }
+        document.getElementById("itemColor").innerHTML = p.colors.map((c) => `<option value="${c.id}">${c.color_name} (${c.qty})</option>`).join("");
+      } else cWrap.classList.add("hidden");
     }
 
     function addOrderItem() {
@@ -673,24 +777,18 @@
         const colorId = document.getElementById("colorSelectWrap").classList.contains("hidden") ? null : Number(document.getElementById("itemColor").value);
         draftItems.push({ item_type: "product", product_id: pid, color_id: colorId, title: p.name, qty, unit_price: price, has_package: false, package_cost: 0 });
       } else {
-        const title = document.getElementById("itemCustomTitle").value.trim() || "بند مخصص";
-        draftItems.push({ item_type: "custom", title, qty, unit_price: price, has_package: hasPkg, package_cost: pkgCost });
+        draftItems.push({ item_type: "custom", title: document.getElementById("itemCustomTitle").value.trim() || "بند مخصص", qty, unit_price: price, has_package: hasPkg, package_cost: pkgCost });
       }
-      renderDraftItems();
-      calcOrderTotals();
+      renderDraftItems(); calcOrderTotals();
     }
 
     function renderDraftItems() {
-      document.getElementById("orderItemsList").innerHTML = draftItems
-        .map((it, i) => `<div class="list-item" style="padding:8px 12px;"><span>${it.title} × ${it.qty}</span><div style="display:flex;align-items:center;gap:8px;"><b>${it.qty * it.unit_price} ج.م</b><button class="btn btn-danger btn-sm" onclick="draftItems.splice(${i},1);renderDraftItems();calcOrderTotals();">×</button></div></div>`)
-        .join("");
+      document.getElementById("orderItemsList").innerHTML = draftItems.map((it, i) => `<div class="list-item" style="padding:8px 12px;"><span>${it.title} × ${it.qty}</span><div style="display:flex;align-items:center;gap:8px;"><b>${it.qty * it.unit_price} ج.م</b><button class="btn btn-danger btn-sm" onclick="draftItems.splice(${i},1);renderDraftItems();calcOrderTotals();">×</button></div></div>`).join("");
     }
 
     function calcOrderTotals() {
       const sub = draftItems.reduce((a, b) => a + b.qty * b.unit_price, 0);
-      const disc = Number(document.getElementById("ordDiscount").value) || 0;
-      const ship = Number(document.getElementById("ordShipping").value) || 0;
-      document.getElementById("orderTotalDisplay").textContent = Math.max(0, sub - disc + ship) + " ج.م";
+      document.getElementById("orderTotalDisplay").textContent = Math.max(0, sub - (Number(document.getElementById("ordDiscount").value) || 0) + (Number(document.getElementById("ordShipping").value) || 0)) + " ج.م";
     }
 
     async function saveOrder() {
@@ -710,15 +808,10 @@
           }),
         });
         showToast("تم حفظ الفاتورة بنجاح");
-        draftItems = [];
-        renderDraftItems();
-        toggleOrderForm();
-        loadOrders("all");
-        loadProducts();
-        if (currentUser.role === "admin") loadDashboard();
-      } catch (e) {
-        showToast(e.message);
-      }
+        draftItems = []; renderDraftItems(); toggleOrderForm(); loadOrders("all");
+        if (can("view_products") || can("manage_products")) loadProducts();
+        if (can("view_dashboard")) loadDashboard();
+      } catch (e) { showToast(e.message); }
     }
 
     function filterOrders(status, btn) {
@@ -729,23 +822,20 @@
 
     async function loadOrders(status) {
       const res = await api("/api/orders?status=" + status);
-      const list = document.getElementById("ordersList");
-      list.innerHTML = (res.orders || [])
-        .map((o) => {
-          const waMsg = encodeURIComponent(`أهلاً ${o.customer_name}، تفاصيل طلبك من براند سطوري (${o.order_number}):\nالإجمالي: ${o.total_amount} ج.م\nالمدفوع: ${o.paid_amount} ج.م\nالمتبقي: ${o.remaining_amount} ج.م`);
-          const phone = String(o.customer_phone || "").replace(/^0/, "20");
-          return `<div class="card" style="padding:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <b>${o.order_number} - ${o.customer_name}</b>
-              <span class="badge badge-primary">${o.total_amount} ج.م</span>
-            </div>
-            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
-              ${o.governorate || ""} | مدفوع: ${o.paid_amount} ج.م | متبقي: <b>${o.remaining_amount} ج.م</b>
-            </div>
-            <a class="btn btn-success btn-sm" href="https://wa.me/${phone}?text=${waMsg}" target="_blank" style="text-decoration:none;">واتساب العميل</a>
-          </div>`;
-        })
-        .join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد فواتير في هذا القسم</div>`;
+      document.getElementById("ordersList").innerHTML = (res.orders || []).map((o) => {
+        const waMsg = encodeURIComponent(`أهلاً ${o.customer_name}، تفاصيل طلبك من براند سطوري (${o.order_number}):\nالإجمالي: ${o.total_amount} ج.م\nالمدفوع: ${o.paid_amount} ج.م\nالمتبقي: ${o.remaining_amount} ج.م`);
+        const phone = String(o.customer_phone || "").replace(/^0/, "20");
+        return `<div class="card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <b>${o.order_number} - ${o.customer_name}</b>
+            <span class="badge badge-primary">${o.total_amount} ج.م</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+            ${o.governorate || ""} | مدفوع: ${o.paid_amount} ج.م | متبقي: <b>${o.remaining_amount} ج.م</b>
+          </div>
+          <a class="btn btn-success btn-sm" href="https://wa.me/${phone}?text=${waMsg}" target="_blank" style="text-decoration:none;">واتساب العميل</a>
+        </div>`;
+      }).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد فواتير في هذا القسم</div>`;
     }
 
     async function calcPrintQuote() {
@@ -764,51 +854,149 @@
           }),
         });
         lastPrintQuote = res;
+        document.getElementById("printTierBadge").textContent = res.tier === "bulk" ? `شريحة الجملة (≥ ${res.threshold} ورقة)` : `شريحة عادية (< ${res.threshold} ورقة)`;
         document.getElementById("printTotalPrice").textContent = res.total_price + " ج.م";
+        const profEl = document.getElementById("printAdminProfit");
+        if (currentUser.role === "admin" && res.profit !== undefined) {
+          profEl.textContent = `التكلفة: ${res.total_cost} ج.م | صافي الربح: ${res.profit} ج.م`;
+          profEl.classList.remove("hidden");
+        } else { profEl.classList.add("hidden"); }
         document.getElementById("printResultBox").classList.remove("hidden");
-      } catch (e) {
-        showToast(e.message);
-      }
+      } catch (e) { showToast(e.message); }
     }
 
     function copyPrintQuote() {
       if (!lastPrintQuote) return;
-      const text = `تسعير الطباعة من براند سطوري:\nالمقاس: ${document.getElementById("prSize").value} | الصفحات: ${document.getElementById("prPages").value} | النسخ: ${document.getElementById("prCopies").value}\nالسعر النهائي: ${lastPrintQuote.total_price} ج.م`;
-      navigator.clipboard.writeText(text);
+      navigator.clipboard.writeText(`تسعير الطباعة من براند سطوري:\nالمقاس: ${document.getElementById("prSize").value} | الصفحات: ${document.getElementById("prPages").value} | النسخ: ${document.getElementById("prCopies").value}\nالسعر النهائي: ${lastPrintQuote.total_price} ج.م`);
       showToast("تم نسخ السعر للواتساب");
     }
 
     function addPrintToOrder() {
       if (!lastPrintQuote) return;
-      const copies = Number(document.getElementById("prCopies").value) || 1;
       draftItems.push({
         item_type: "print",
         title: `مطبوعات ${document.getElementById("prSize").value} (${document.getElementById("prPages").value} ص)`,
-        qty: copies,
+        qty: Number(document.getElementById("prCopies").value) || 1,
         unit_price: lastPrintQuote.unit_price,
+        unit_cost: lastPrintQuote.unit_cost || 0,
         has_package: document.getElementById("prHasPkg").value === "1",
         package_cost: Number(document.getElementById("prPkgCost").value) || 0,
       });
       openTab("tabOrders");
       document.getElementById("orderFormBox").classList.remove("hidden");
-      renderDraftItems();
-      calcOrderTotals();
+      renderDraftItems(); calcOrderTotals();
       showToast("تمت إضافة المطبوعات للفاتورة");
+    }
+
+    async function loadCustomers() {
+      const q = document.getElementById("custSearch").value.trim();
+      const res = await api("/api/customers?q=" + encodeURIComponent(q));
+      document.getElementById("customersList").innerHTML = (res.customers || []).map((c) => {
+        const phone = String(c.phone || "").replace(/^0/, "20");
+        return `<div class="list-item">
+          <div>
+            <div style="font-weight:800;">${c.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${c.phone} | ${c.governorate || ""}</div>
+            <div style="font-size:11px;color:var(--primary);font-weight:700;">الطلبات: ${c.orders_count} | إجمالي الشراء: ${c.total_spent} ج.م</div>
+          </div>
+          <a class="btn btn-success btn-sm" href="https://wa.me/${phone}" target="_blank" style="text-decoration:none;">واتساب</a>
+        </div>`;
+      }).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا يوجد عملاء</div>`;
+    }
+
+    async function loadUsers() {
+      const res = await api("/api/users");
+      document.getElementById("usersList").innerHTML = (res.users || []).map((u) => {
+        const roleBadge = u.role === "admin" ? `<span class="badge badge-primary">مدير</span>` : `<span class="badge badge-success">مشرفة</span>`;
+        return `<div class="list-item">
+          <div>
+            <div style="font-weight:800;">${u.name} ${roleBadge}</div>
+            <div style="font-size:12px;color:var(--text-muted);">PIN: ${u.pin_code} | ${u.is_active ? "نشط" : "موقوف"}</div>
+          </div>
+          ${u.role !== "admin" ? `<button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id}, ${u.is_active ? 0 : 1})">${u.is_active ? "إيقاف" : "تفعيل"}</button>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    async function createSupervisor() {
+      const name = document.getElementById("newUserName").value.trim();
+      const pin_code = document.getElementById("newUserPin").value.trim();
+      if (!name || !pin_code) return showToast("أدخل الاسم ورمز الدخول");
+      const permissions = {
+        create_orders: document.getElementById("perm_create_orders").checked,
+        use_print: document.getElementById("perm_use_print").checked,
+        view_customers: document.getElementById("perm_view_customers").checked,
+        view_products: document.getElementById("perm_view_products").checked,
+        manage_products: document.getElementById("perm_manage_products").checked,
+        view_dashboard: document.getElementById("perm_view_dashboard").checked,
+      };
+      try {
+        await api("/api/users", { method: "POST", body: JSON.stringify({ name, pin_code, role: "supervisor", permissions }) });
+        showToast("تمت إضافة المشرفة بنجاح");
+        document.getElementById("newUserName").value = "";
+        document.getElementById("newUserPin").value = "";
+        loadUsers();
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function toggleUser(id, active) {
+      await api("/api/users/" + id, { method: "PUT", body: JSON.stringify({ is_active: Boolean(active) }) });
+      loadUsers();
+    }
+
+    const settingKeys = [
+      "print_tier_threshold",
+      "print_sell_small_a4_bw_single", "print_sell_small_a4_bw_double",
+      "print_sell_small_a4_color_single", "print_sell_small_a4_color_double",
+      "print_sell_small_a5_bw_single", "print_sell_small_a5_bw_double",
+      "print_sell_bulk_a4_bw_single", "print_sell_bulk_a4_bw_double",
+      "print_sell_bulk_a4_color_single", "print_sell_bulk_a4_color_double",
+      "print_sell_bulk_a5_bw_single", "print_sell_bulk_a5_bw_double",
+      "paper_ream_a4", "paper_ream_a5", "ink_bw_per_side", "ink_color_per_side"
+    ];
+
+    async function loadSettingsForm() {
+      const res = await api("/api/settings");
+      const s = res.settings || {};
+      settingKeys.forEach((k) => {
+        const el = document.getElementById("set_" + k);
+        if (el && s[k] !== undefined) el.value = s[k];
+      });
+    }
+
+    async function saveSettings() {
+      const settings = {};
+      settingKeys.forEach((k) => {
+        const el = document.getElementById("set_" + k);
+        if (el && el.value !== "") settings[k] = el.value;
+      });
+      try {
+        await api("/api/settings", { method: "PUT", body: JSON.stringify({ settings }) });
+        showToast("تم حفظ إعدادات الأسعار");
+      } catch (e) { showToast(e.message); }
+    }
+
+    async function saveShippingRate() {
+      const governorate = document.getElementById("shipGovName").value.trim();
+      const cost = Number(document.getElementById("shipGovCost").value) || 0;
+      if (!governorate) return showToast("أدخل اسم المحافظة");
+      await api("/api/shipping", { method: "POST", body: JSON.stringify({ governorate, cost }) });
+      showToast("تم حفظ سعر الشحن");
+      document.getElementById("shipGovName").value = "";
+      document.getElementById("shipGovCost").value = "";
+      loadShipping();
     }
 
     async function downloadBackup() {
       try {
         const dump = await api("/api/backup");
         const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = url;
+        a.href = URL.createObjectURL(blob);
         a.download = `sotoury-backup-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         showToast("تم تحميل النسخة الاحتياطية");
-      } catch (e) {
-        showToast(e.message);
-      }
+      } catch (e) { showToast(e.message); }
     }
 
     initApp();
