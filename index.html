@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src https://sotoury-api.abdo-eid197lk.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src 'self' https://sotoury-api.abdo-eid197lk.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>براند سطوري | نظام الإدارة</title>
   <link rel="manifest" href="manifest.json" />
@@ -646,9 +646,13 @@ async function initApp() {
   if (!token) return;
   try {
     const me = await api("/api/auth/me");
-    currentUser = me.user;
-    localStorage.setItem("sotoury_user", JSON.stringify(currentUser));
-  } catch (e) { $("loginErr").textContent = e.message; return; }
+    if (me && me.user) {
+      currentUser = me.user;
+      localStorage.setItem("sotoury_user", JSON.stringify(currentUser));
+    }
+  } catch (e) {
+    if (!currentUser) { $("loginErr").textContent = e.message; return; }
+  }
 
   $("loginView").classList.add("hidden");
   $("appView").classList.remove("hidden");
