@@ -58,7 +58,6 @@
     .hint { font-size: 11px; color: var(--text-muted); margin: 2px 0 6px; }
     .login-err { color: var(--danger); font-size: 12px; min-height: 16px; margin-top: 10px; text-align: center; }
 
-    /* Layout matching family_center style */
     .app-layout { display: flex; min-height: 100vh; }
     .sidebar {
       width: var(--sidebar-w); background: var(--surface); border-left: 1px solid var(--border);
@@ -132,10 +131,7 @@
     .qa-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
     .qa-icon { font-size: 20px; }
 
-    .stat-box {
-      background: var(--surface-soft); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 12px;
-    }
+    .stat-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; }
     .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
     .stat-val { font-size: 19px; font-weight: 800; color: var(--text); }
     .stat-val.success { color: var(--success); }
@@ -175,13 +171,10 @@
     .list-item {
       border: 1px solid var(--border); border-radius: var(--radius-md);
       padding: 12px; margin-bottom: 10px; background: var(--surface);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
 
-    .prod-thumb {
-      width: 48px; height: 48px; border-radius: 10px; object-fit: cover;
-      border: 1px solid var(--border); background: var(--surface-soft);
-    }
+    .prod-thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--surface-soft); }
 
     .perm-panel { border-top: 1px dashed var(--border); margin-top: 10px; padding-top: 10px; }
     .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0 12px; }
@@ -302,6 +295,8 @@
       <button id="menuCashbox" class="side-btn hidden" onclick="openTab('subCashbox')"><span class="side-icon">🧾</span><span>تقفيل الخزنة اليومي</span></button>
 
       <div class="nav-section-label">النظام والإعدادات</div>
+      <button id="menuCatalogPub" class="side-btn hidden" onclick="openTab('subCatalogPub')"><span class="side-icon">🏷️</span><span>الفئات ونشر المتجر</span></button>
+      <button id="menuTemplates" class="side-btn hidden" onclick="openTab('subTemplates')"><span class="side-icon">💬</span><span>قوالب واتساب</span></button>
       <button id="menuUsers" class="side-btn hidden" onclick="openTab('subUsers')"><span class="side-icon">🛡️</span><span>المشرفات والصلاحيات</span></button>
       <button id="menuSettings" class="side-btn hidden" onclick="openTab('subSettings')"><span class="side-icon">⚙️</span><span>إعدادات الأسعار والشحن</span></button>
       <button id="menuAudit" class="side-btn hidden" onclick="openTab('subAudit')"><span class="side-icon">📜</span><span>سجل العمليات</span></button>
@@ -575,6 +570,28 @@
         <div id="expensesList"></div>
       </section>
 
+      <section id="subCatalogPub" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title"><span>إضافة فئة جديدة</span></div>
+          <div class="grid-2">
+            <input id="newCatName" placeholder="مثال: توزيعات وهدايا" />
+            <button class="btn btn-primary" onclick="createCategory()">إضافة الفئة</button>
+          </div>
+          <div id="categoriesList" style="margin-top:10px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>نشر المنتجات وتحديد نوعها للمتجر العام</span></div>
+          <div id="publishProductsList"></div>
+        </div>
+      </section>
+
+      <section id="subTemplates" class="tab-section hidden">
+        <div class="card">
+          <div class="card-title"><span>قوالب رسائل الواتساب التلقائية</span></div>
+          <div id="templatesList"></div>
+        </div>
+      </section>
+
       <section id="subUsers" class="tab-section hidden">
         <div class="card">
           <div class="card-title"><span>إضافة مشرفة</span></div>
@@ -621,13 +638,14 @@
   </div>
   <div id="invoiceDoc"></div>
 </div>
+
 <script>
 const API_BASE = "https://sotoury-api.abdo-eid197lk.workers.dev";
 const LOGO = "icon-512.png";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const digits = (s) => String(s ?? "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+const digits = (s) => String(s ?? "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶٧٨٩".indexOf(d));
 const todayStr = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const waPhone = (p) => { let d = digits(p).replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "20" + d.slice(1); return d; };
 const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : "");
@@ -641,6 +659,8 @@ const TAB_TITLES = {
   subCustomers: "العملاء",
   subExpenses: "المصاريف",
   subCashbox: "تقفيل الخزنة اليومي",
+  subCatalogPub: "الفئات ونشر المتجر",
+  subTemplates: "قوالب واتساب",
   subUsers: "المشرفات والصلاحيات",
   subSettings: "إعدادات الأسعار والشحن",
   subAudit: "سجل العمليات",
@@ -653,6 +673,8 @@ const TAB_NAV = {
   subCustomers: "menuCustomers",
   subExpenses: "menuExpenses",
   subCashbox: "menuCashbox",
+  subCatalogPub: "menuCatalogPub",
+  subTemplates: "menuTemplates",
   subUsers: "menuUsers",
   subSettings: "menuSettings",
   subAudit: "menuAudit",
@@ -671,7 +693,7 @@ const DEFAULT_NEW_PERMS = ["create_orders", "view_orders", "use_print", "view_cu
 let token = localStorage.getItem("sotoury_token") || "";
 let currentUser = null;
 try { currentUser = JSON.parse(localStorage.getItem("sotoury_user") || "null"); } catch {}
-let productsCache = [], shippingCache = [], draftItems = [], usersCache = [], printTemplates = [], prodFilter = "all";
+let productsCache = [], shippingCache = [], draftItems = [], usersCache = [], printTemplates = [], categoriesCache = [], prodFilter = "all";
 let lastPrintQuote = null, editingProductId = null, editingOrderId = null, editingExpenseId = null;
 let productColorsDraft = [], prodPriceTouched = false, busy = false, toastTimer = null;
 const ordersState = { status: "all", q: "", offset: 0 };
@@ -692,7 +714,6 @@ const showToast = (msg) => {
   toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
 };
 
-// ---------- theme & sidebar ----------
 function applyTheme() {
   const dark = localStorage.getItem("sotoury_theme") === "dark";
   document.body.classList.toggle("dark", dark);
@@ -744,7 +765,6 @@ const act = (fn) => async (...a) => {
 };
 const safe = async (fn) => { try { await fn(); } catch (e) { showToast(e.message || "حدث خطأ"); } };
 
-// ---------- auth ----------
 async function login() {
   const pin_code = $("pinInput").value.trim();
   const err = $("loginErr");
@@ -766,7 +786,6 @@ async function login() {
 }
 function logout() { forceLogout(); }
 
-// ---------- navigation ----------
 function openTab(tabId) {
   document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
   $(tabId).classList.remove("hidden");
@@ -780,6 +799,8 @@ function openTab(tabId) {
   if (tabId === "subCustomers") safe(loadCustomers);
   if (tabId === "subExpenses") safe(loadExpenses);
   if (tabId === "subCashbox") safe(loadCashbox);
+  if (tabId === "subCatalogPub") safe(loadCatalogPub);
+  if (tabId === "subTemplates") safe(loadTemplates);
   if (tabId === "subUsers") safe(loadUsers);
   if (tabId === "subSettings") safe(async () => { await loadSettingsForm(); renderShippingList(); });
   if (tabId === "subAudit") safe(loadAudit);
@@ -803,7 +824,6 @@ async function initApp() {
   const admin = isAdmin();
   $("userRoleLabel").textContent = currentUser.name + (admin ? " (مدير)" : " (مشرفة)");
   $("expDate").value = todayStr();
-  document.querySelectorAll(".admin-only").forEach((el) => el.dataset.admin = "1");
 
   $("navDashboard").classList.toggle("hidden", !can("view_dashboard"));
   $("navOrders").classList.toggle("hidden", !seeOrders());
@@ -815,7 +835,7 @@ async function initApp() {
   $("menuExpenses").classList.toggle("hidden", !can("manage_expenses"));
   $("menuCashbox").classList.toggle("hidden", !can("view_dashboard"));
   $("menuExportCsv").classList.toggle("hidden", !admin);
-  ["menuUsers", "menuSettings", "menuBackup", "menuAudit", "saveTemplateCard"].forEach((id) => $(id).classList.toggle("hidden", !admin));
+  ["menuCatalogPub", "menuTemplates", "menuUsers", "menuSettings", "menuBackup", "menuAudit", "saveTemplateCard"].forEach((id) => $(id).classList.toggle("hidden", !admin));
   $("ordShipping").readOnly = !admin;
   $("ordStatus").innerHTML = Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("orderFilters").innerHTML = [["all", "الكل"], ...Object.entries(STATUS_LABELS)].map(([k, v]) => `<button class="filter-btn${k === "all" ? " active" : ""}" onclick="filterOrders('${k}', this)">${v}</button>`).join("");
@@ -835,7 +855,6 @@ async function initApp() {
   ]);
 }
 
-// ---------- dashboard & cashbox ----------
 async function loadDashboard() {
   const period = $("dashPeriod")?.value || "all";
   const d = await api(`/api/dashboard?period=${encodeURIComponent(period)}`);
@@ -856,7 +875,6 @@ async function loadCashbox() {
   $("cbNet").textContent = fmt(cashIn - exp) + " ج.م";
 }
 
-// ---------- shipping ----------
 async function loadShipping() {
   const res = await api("/api/shipping");
   shippingCache = res.shipping || [];
@@ -868,7 +886,6 @@ function applyShipping() {
   calcOrderTotals();
 }
 
-// ---------- products ----------
 function renderColorRows() {
   $("prodColorsContainer").innerHTML = productColorsDraft.map((c, i) => `
     <div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;">
@@ -905,11 +922,12 @@ function renderProductsList() {
   $("productsList").innerHTML = list.map((p) => {
     const low = p.total_qty <= p.low_stock_threshold;
     const badge = p.total_qty <= 0 ? `<span class="badge badge-danger">نفد (0)</span>` : (low ? `<span class="badge badge-warning">أوشك على النفاد (${esc(p.total_qty)})</span>` : `<span class="badge badge-success">متاح: ${esc(p.total_qty)}</span>`);
+    const pubBadge = p.is_published ? `<span class="badge badge-primary">${p.kind === "custom" ? "منشور (مخصص)" : "منشور (جاهز)"}</span>` : `<span class="badge badge-warning">غير منشور</span>`;
     const costInfo = admin ? `<div style="font-size:11px;color:var(--text-muted);">جملة: ${esc(p.wholesale_price)} | تغليف: ${esc(p.packaging_cost)}</div>` : "";
     const colorsText = p.colors && p.colors.length ? `<div style="font-size:11px;color:var(--text-muted);">الألوان: ${p.colors.map((c) => `${esc(c.color_name)} (${esc(c.qty)})`).join("، ")}</div>` : "";
     const img = safeUrl(p.image_url) ? `<img src="${esc(p.image_url)}" class="prod-thumb" alt="" />` : "";
     const actions = canEdit ? `<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><button class="btn btn-outline btn-sm" onclick="editProduct(${Number(p.id)})">تعديل</button><button class="btn btn-outline btn-sm" onclick="viewStockLogs(${Number(p.id)})">السجل</button><button class="btn btn-danger btn-sm" onclick="deleteProduct(${Number(p.id)})">حذف</button></div>` : "";
-    return `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;">${img}<div><div style="font-weight:800;">${esc(p.name)}</div>${costInfo}${colorsText}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${esc(p.selling_price)} ج.م</div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">${badge}${actions}</div></div>`;
+    return `<div class="list-item"><div style="display:flex;align-items:center;gap:10px;">${img}<div><div style="font-weight:800;">${esc(p.name)} ${pubBadge}</div>${costInfo}${colorsText}<div style="font-size:13px;color:var(--primary);font-weight:700;">السعر: ${esc(p.selling_price)} ج.م</div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">${badge}${actions}</div></div>`;
   }).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد منتجات مطابقة</div>`;
 }
 async function loadProducts() {
@@ -975,10 +993,12 @@ const saveProduct = act(async () => {
   const total = Number($("prodQty").value) || 0;
   const colors = productColorsDraft.filter((c) => c.color_name.trim());
   if (colors.reduce((a, c) => a + (Number(c.qty) || 0), 0) > total) { showToast("مجموع كميات الألوان أكبر من الكمية الكلية"); return; }
+  const old = editingProductId ? productsCache.find((x) => x.id === editingProductId) : null;
   const payload = {
     name, image_url: $("prodImage").value.trim() || null,
     wholesale_price: Number($("prodWholesale").value) || 0, packaging_cost: Number($("prodPkg").value) || 0,
     selling_price: Number($("prodPrice").value) || 0, total_qty: total, low_stock_threshold: Number($("prodThreshold").value) || 0,
+    category_id: old?.category_id || null, kind: old?.kind || "ready", is_published: old?.is_published || 0, description: old?.description || "",
     colors,
   };
   if (editingProductId) { await api("/api/products/" + editingProductId, { method: "PUT", body: JSON.stringify(payload) }); showToast("تم تعديل المنتج بنجاح"); }
@@ -988,7 +1008,67 @@ const saveProduct = act(async () => {
   await loadProducts();
 });
 
-// ---------- order form ----------
+async function loadCatalogPub() {
+  const [catRes] = await Promise.all([api("/api/categories"), loadProducts()]);
+  categoriesCache = catRes.categories || [];
+  $("categoriesList").innerHTML = categoriesCache.map((c) => `<div class="list-item" style="padding:8px 12px;"><b>${esc(c.name)}</b><span class="badge badge-primary">${esc(c.slug)}</span></div>`).join("") || "لا توجد فئات بعد";
+  $("publishProductsList").innerHTML = productsCache.map((p) => `
+    <div class="list-item">
+      <div><b>${esc(p.name)}</b></div>
+      <div class="row">
+        <select class="sm" id="pub_cat_${p.id}">
+          <option value="">بدون فئة</option>
+          ${categoriesCache.map((c) => `<option value="${c.id}"${Number(p.category_id) === Number(c.id) ? " selected" : ""}>${esc(c.name)}</option>`).join("")}
+        </select>
+        <select class="sm" id="pub_kind_${p.id}">
+          <option value="ready"${p.kind !== "custom" ? " selected" : ""}>جاهز</option>
+          <option value="custom"${p.kind === "custom" ? " selected" : ""}>مخصص (واتساب)</option>
+        </select>
+        <label class="perm-check" style="margin:0;"><input type="checkbox" id="pub_flag_${p.id}"${p.is_published ? " checked" : ""} />نشر</label>
+        <button class="btn btn-primary btn-sm" onclick="saveProductPublish(${Number(p.id)})">حفظ</button>
+      </div>
+    </div>`).join("");
+}
+const createCategory = act(async () => {
+  const name = $("newCatName").value.trim();
+  if (!name) return showToast("أدخل اسم الفئة");
+  await api("/api/categories", { method: "POST", body: JSON.stringify({ name }) });
+  $("newCatName").value = "";
+  showToast("تمت إضافة الفئة");
+  await loadCatalogPub();
+});
+const saveProductPublish = act(async (id) => {
+  const p = productsCache.find((x) => Number(x.id) === Number(id));
+  if (!p) return;
+  await api("/api/products/" + id, {
+    method: "PUT",
+    body: JSON.stringify({
+      ...p,
+      category_id: Number($("pub_cat_" + id).value) || null,
+      kind: $("pub_kind_" + id).value,
+      is_published: $("pub_flag_" + id).checked ? 1 : 0,
+    }),
+  });
+  showToast("تم تحديث إعدادات النشر");
+  await loadCatalogPub();
+});
+
+async function loadTemplates() {
+  const res = await api("/api/templates");
+  $("templatesList").innerHTML = (res.templates || []).map((t) => `
+    <div class="card" style="box-shadow:none;background:var(--surface-soft);">
+      <div class="card-title"><span>${esc(t.title)} (${esc(t.template_key)})</span></div>
+      <textarea id="tpl_body_${esc(t.template_key)}" rows="3">${esc(t.body)}</textarea>
+      <button class="btn btn-primary btn-sm" onclick="saveTemplate('${esc(t.template_key)}')">حفظ القالب</button>
+    </div>`).join("");
+}
+const saveTemplate = act(async (key) => {
+  const body = $("tpl_body_" + key).value.trim();
+  if (!body) return showToast("النص مطلوب");
+  await api("/api/templates", { method: "PUT", body: JSON.stringify({ template_key: key, body, is_active: 1 }) });
+  showToast("تم حفظ قالب الواتساب");
+});
+
 function resetOrderForm() {
   editingOrderId = null; draftItems = [];
   renderDraftItems();
@@ -1127,7 +1207,6 @@ const saveOrder = act(async () => {
   ]);
 });
 
-// ---------- orders list ----------
 function filterOrders(status, btn) {
   document.querySelectorAll("#orderFilters .filter-btn").forEach((b) => b.classList.remove("active"));
   btn.classList.add("active");
@@ -1196,7 +1275,6 @@ const payOrder = act(async (id, remaining) => {
   if (can("view_dashboard")) loadDashboard().catch(() => {});
 });
 
-// ---------- printing ----------
 function getCalculatedSheets() {
   const pdfPages = Math.max(0, Number(digits($("prPages")?.value)) || 0);
   const copies = Math.max(1, Number(digits($("prCopies")?.value)) || 1);
@@ -1246,15 +1324,8 @@ const deleteTemplate = act(async (id) => {
 const printSpec = () => {
   const { pdfPages, copies, sheetsPerCopy } = getCalculatedSheets();
   return {
-    paper_size: $("prSize").value,
-    print_type: $("prType").value,
-    sides: $("prSides").value,
-    binding_type: $("prBind").value,
-    pages: sheetsPerCopy,
-    pdf_pages: pdfPages,
-    copies,
-    has_package: $("prHasPkg").value === "1",
-    package_cost: Number($("prPkgCost").value) || 0,
+    paper_size: $("prSize").value, print_type: $("prType").value, sides: $("prSides").value, binding_type: $("prBind").value,
+    pages: sheetsPerCopy, pdf_pages: pdfPages, copies, has_package: $("prHasPkg").value === "1", package_cost: Number($("prPkgCost").value) || 0,
   };
 };
 function invalidatePrintQuote() { lastPrintQuote = null; $("printResultBox").classList.add("hidden"); }
@@ -1304,7 +1375,6 @@ function addPrintToOrder() {
   showToast("تمت إضافة المطبوعات للفاتورة");
 }
 
-// ---------- customers ----------
 async function loadCustomers() {
   const res = await api("/api/customers?q=" + encodeURIComponent($("custSearch").value.trim()));
   $("customersList").innerHTML = (res.customers || []).map((c) => `<div class="list-item">
@@ -1315,7 +1385,6 @@ async function loadCustomers() {
 }
 const debouncedCustomers = debounce(() => safe(loadCustomers), 300);
 
-// ---------- expenses ----------
 let expensesCache = [];
 async function loadExpenses() {
   const res = await api("/api/expenses");
@@ -1359,7 +1428,6 @@ const deleteExpense = act(async (id) => {
   if (can("view_dashboard")) loadDashboard().catch(() => {});
 });
 
-// ---------- users & permissions ----------
 const permBoxes = (prefix, perms) => PERMS.map(([k, l]) => `<label class="perm-check"><input type="checkbox" class="${prefix}" data-k="${k}"${perms && perms[k] ? " checked" : ""} />${esc(l)}</label>`).join("");
 const readPerms = (prefix) => Object.fromEntries([...document.querySelectorAll("." + prefix)].map((el) => [el.dataset.k, el.checked]));
 
@@ -1410,7 +1478,6 @@ const toggleUser = act(async (id, active) => {
   await loadUsers();
 });
 
-// ---------- settings ----------
 const sellFields = (t) => {
   const out = [];
   for (const s of ["a4", "a5"]) for (const p of ["bw", "color"]) for (const d of ["single", "double"]) out.push([`print_sell_${t}_${s}_${p}_${d}`, `${s.toUpperCase()} ${p === "bw" ? "أبيض وأسود" : "ألوان"} (${d === "single" ? "وش" : "وش وضهر"})`]);
@@ -1455,7 +1522,6 @@ const deleteShipping = act(async (gov) => {
   await loadShipping(); renderShippingList();
 });
 
-// ---------- backup, csv & audit ----------
 const downloadBackup = act(async () => {
   const dump = await api("/api/backup");
   const url = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
@@ -1489,7 +1555,6 @@ async function loadAudit() {
     ${l.details ? `<div style="font-size:11px;color:var(--text-muted);word-break:break-word;">${esc(l.details)}</div>` : ""}</div></div>`).join("") || `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد عمليات</div>`;
 }
 
-// ---------- invoice PDF & job ticket ----------
 async function showInvoice(id) {
   await safe(async () => {
     const res = await api("/api/orders/" + id);
@@ -1580,7 +1645,6 @@ function closeInvoice() {
   document.body.classList.remove("inv-open");
 }
 
-// ---------- startup & events ----------
 $("pinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
 
 const savedMsg = sessionStorage.getItem("sotoury_msg");
