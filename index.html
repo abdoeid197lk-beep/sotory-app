@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src 'self' https://sotoury-api.abdo-eid197lk.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src https: data:; connect-src 'self' https://sotoury-api.abdo-eid197lk.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>براند سطوري | نظام الإدارة</title>
   <link rel="manifest" href="manifest.json" />
@@ -286,6 +286,7 @@
       <div class="nav-section-label">الرئيسية والعمليات</div>
       <button id="navDashboard" class="side-btn hidden" onclick="openTab('tabDashboard')"><span class="side-icon">📊</span><span>الرئيسية</span></button>
       <button id="navOrders" class="side-btn active" onclick="openTab('tabOrders')"><span class="side-icon">🧾</span><span>الفواتير والأوردرات</span></button>
+      <button id="navStore" class="side-btn hidden" onclick="openTab('subStore')"><span class="side-icon">🛒</span><span>طلبات الموقع</span></button>
       <button id="navProducts" class="side-btn hidden" onclick="openTab('tabProducts')"><span class="side-icon">📦</span><span>المنتجات والمخزون</span></button>
       <button id="navPrint" class="side-btn hidden" onclick="openTab('tabPrint')"><span class="side-icon">🖨️</span><span>حاسبة المطبوعات</span></button>
 
@@ -427,6 +428,8 @@
         <div id="ordersList"></div>
         <button id="ordersMore" class="btn btn-outline btn-block hidden" onclick="loadOrders(false)">تحميل المزيد</button>
       </section>
+
+      <section id="subStore" class="tab-section hidden"><div id="storeList"></div></section>
 
       <section id="tabProducts" class="tab-section hidden">
         <div class="card">
@@ -645,7 +648,7 @@ const LOGO = "icon-512.png";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-const digits = (s) => String(s ?? "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶٧٨٩".indexOf(d));
+const digits = (s) => String(s ?? "").replace(/[٠-٩۰-۹]/g, (d) => d.charCodeAt(0) & 15);
 const todayStr = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const waPhone = (p) => { let d = digits(p).replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "20" + d.slice(1); return d; };
 const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : "");
@@ -656,6 +659,7 @@ const TAB_TITLES = {
   tabOrders: "الفواتير والأوردرات",
   tabProducts: "المنتجات والمخزون",
   tabPrint: "حاسبة المطبوعات",
+  subStore: "طلبات الموقع",
   subCustomers: "العملاء",
   subExpenses: "المصاريف",
   subCashbox: "تقفيل الخزنة اليومي",
@@ -670,6 +674,7 @@ const TAB_NAV = {
   tabOrders: "navOrders",
   tabProducts: "navProducts",
   tabPrint: "navPrint",
+  subStore: "navStore",
   subCustomers: "menuCustomers",
   subExpenses: "menuExpenses",
   subCashbox: "menuCashbox",
@@ -766,7 +771,7 @@ const act = (fn) => async (...a) => {
 const safe = async (fn) => { try { await fn(); } catch (e) { showToast(e.message || "حدث خطأ"); } };
 
 async function login() {
-  const pin_code = $("pinInput").value.trim();
+  const pin_code = digits($("pinInput").value).trim();
   const err = $("loginErr");
   err.textContent = "";
   if (!pin_code) { err.textContent = "أدخل رمز الدخول"; return; }
@@ -796,6 +801,7 @@ function openTab(tabId) {
   toggleSidebar(false);
 
   if (tabId === "tabPrint") { loadPrintTemplates(); updateSheetsPreview(); }
+  if (tabId === "subStore") safe(loadStore);
   if (tabId === "subCustomers") safe(loadCustomers);
   if (tabId === "subExpenses") safe(loadExpenses);
   if (tabId === "subCashbox") safe(loadCashbox);
@@ -827,6 +833,7 @@ async function initApp() {
 
   $("navDashboard").classList.toggle("hidden", !can("view_dashboard"));
   $("navOrders").classList.toggle("hidden", !seeOrders());
+  $("navStore").classList.toggle("hidden", !seeOrders());
   $("navProducts").classList.toggle("hidden", !(can("view_products") || can("manage_products")));
   $("btnToggleProdForm").classList.toggle("hidden", !can("manage_products"));
   $("navPrint").classList.toggle("hidden", !can("use_print"));
@@ -868,12 +875,42 @@ async function loadDashboard() {
     : "كل المنتجات متوفرة بكميات ممتازة";
 }
 async function loadCashbox() {
-  const d = await api("/api/dashboard?period=today");
-  const cashIn = Number(d.cash_in) || 0, exp = Number(d.total_expenses) || 0;
-  $("cbIn").textContent = fmt(cashIn) + " ج.م";
-  $("cbOut").textContent = fmt(exp) + " ج.م";
-  $("cbNet").textContent = fmt(cashIn - exp) + " ج.م";
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const end = new Date(start); end.setDate(end.getDate() + 1);
+  const d = await api(`/api/cashbox?from=${start.toISOString()}&to=${end.toISOString()}&day=${todayStr()}`);
+  $("cbIn").textContent = fmt(d.cash_in) + " ج.م";
+  $("cbOut").textContent = fmt(d.expenses) + " ج.م";
+  $("cbNet").textContent = fmt(d.cash_in - d.expenses) + " ج.م";
 }
+
+const STORE_STATUS = { pending_payment_review: "بانتظار مراجعة التحويل", confirmed: "اتأكد واتعمل فاتورة", cancelled: "ملغي" };
+const SPEC = { bw: "أبيض وأسود", color: "ألوان", single: "وش واحد", double: "وش وظهر", none: "بدون تقفيل", staple: "تدبيس", spiral: "تكعيب سلك", softcover: "سوفت كافر" };
+async function loadStore() {
+  const res = await api("/api/store-orders");
+  $("storeList").innerHTML = (res.orders || []).map((o) => {
+    let items = [];
+    try { items = JSON.parse(o.items_json) || []; } catch {}
+    const lines = items.map((i) => {
+      const m = i.meta;
+      const spec = m ? [m.paper_size, SPEC[m.print_type], SPEC[m.sides], SPEC[m.binding_type], m.has_cover ? "غلاف منفصل" : ""].filter(Boolean).join("، ") : "";
+      return `<div>${esc(i.title)} × ${esc(i.qty)} = ${fmt(i.line_total)} ج.م ${spec ? "(" + esc(spec) + ")" : ""}</div>`;
+    }).join("");
+    const pending = o.status === "pending_payment_review";
+    const ok = pending && can("record_payments") ? `<button class="btn btn-success btn-sm" onclick="storeAction(${Number(o.id)}, 'confirm')">تأكيد الدفع وعمل فاتورة</button>` : "";
+    const no = pending && can("edit_orders") ? `<button class="btn btn-danger btn-sm" onclick="storeAction(${Number(o.id)}, 'cancel')">إلغاء الطلب</button>` : "";
+    return `<div class="card"><b>${esc(o.order_number)} - ${esc(o.customer_name)}</b> <span class="badge badge-primary">${esc(STORE_STATUS[o.status] || o.status)}</span>
+      <div class="hint">${esc(o.customer_phone)} | ${esc(o.governorate)} | ${esc(o.address_details)}</div>${lines}
+      <div>الشحن: ${fmt(o.shipping_cost)} ج.م | <b>الإجمالي: ${fmt(o.total_amount)} ج.م</b></div>
+      <div class="row"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(waPhone(o.customer_phone))}">واتساب العميل</a>${ok}${no}</div></div>`;
+  }).join("") || `<div class="card">لا توجد طلبات من الموقع</div>`;
+}
+const storeAction = act(async (id, action) => {
+  if (!confirm(action === "confirm" ? "اتأكدت إن التحويل وصل بالمبلغ كامل؟" : "إلغاء الطلب وإرجاع المنتجات للمخزون؟")) return;
+  await api(`/api/store-orders/${id}/${action}`, { method: "POST" });
+  showToast("تم");
+  await loadStore();
+  if (seeOrders()) await loadOrders(true);
+});
 
 async function loadShipping() {
   const res = await api("/api/shipping");
@@ -936,7 +973,9 @@ async function loadProducts() {
   renderProductsList();
   $("itemProduct").innerHTML = `<option value="">اختر منتج</option>` + productsCache.map((p) => `<option value="${Number(p.id)}">${esc(p.name)} (${esc(p.selling_price)} ج.م)${p.total_qty <= 0 ? " - نفد" : ""}</option>`).join("");
 }
+const showCostFields = (show) => ["prodWholesale", "prodPkg"].forEach((id) => $(id).parentElement.classList.toggle("hidden", !show));
 function toggleProdForm() {
+  showCostFields(true);
   const box = $("prodFormBox");
   if (box.classList.contains("hidden")) {
     editingProductId = null; productColorsDraft = []; prodPriceTouched = false;
@@ -951,6 +990,7 @@ function editProduct(id) {
   const p = productsCache.find((x) => x.id === id);
   if (!p) return;
   editingProductId = id; prodPriceTouched = true;
+  showCostFields(isAdmin());
   productColorsDraft = (p.colors || []).map((c) => ({ id: c.id, color_name: c.color_name, qty: c.qty }));
   renderColorRows();
   $("prodName").value = p.name; $("prodImage").value = p.image_url || "";
@@ -1115,11 +1155,11 @@ const editOrder = act(async (id, isDuplicate = false) => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 async function lookupCustomer() {
-  const phone = $("ordPhone").value.trim();
+  const phone = digits($("ordPhone").value).trim();
   if (digits(phone).replace(/\D/g, "").length < 8 || !can("create_orders")) return;
   try {
     const res = await api("/api/customers?phone=" + encodeURIComponent(phone));
-    const c = res.customers && res.customers[0];
+    const c = (res.customers || []).find((x) => waPhone(x.phone) === waPhone(phone));
     if (!c) return;
     if (!$("ordName").value.trim()) $("ordName").value = c.name;
     if (c.governorate && !$("ordGov").value && [...$("ordGov").options].some((x) => x.value === c.governorate)) { $("ordGov").value = c.governorate; applyShipping(); }
@@ -1187,7 +1227,7 @@ function onPayTypeChange(keepPaid) {
   else if (keepPaid !== true && $("ordPayType").value === "cod") $("ordPaid").value = 0;
 }
 const saveOrder = act(async () => {
-  const name = $("ordName").value.trim(), phone = $("ordPhone").value.trim();
+  const name = $("ordName").value.trim(), phone = digits($("ordPhone").value).trim();
   if (!draftItems.length) { showToast("أضف بند واحد على الأقل"); return; }
   if (!name || !phone) { showToast("اسم العميل ورقم التليفون مطلوبين"); return; }
   const payload = {
@@ -1457,14 +1497,14 @@ async function loadUsers() {
 function togglePermPanel(id) { $("permPanel_" + id).classList.toggle("hidden"); }
 const saveUser = act(async (id) => {
   const body = { name: $("ue_name_" + id).value.trim(), permissions: readPerms("pe_" + id) };
-  const pin = $("ue_pin_" + id).value.trim();
+  const pin = digits($("ue_pin_" + id).value).trim();
   if (pin) body.pin_code = pin;
   await api("/api/users/" + id, { method: "PUT", body: JSON.stringify(body) });
   showToast(pin ? "تم الحفظ، المشرفة هتحتاج تسجل دخول بالرمز الجديد" : "تم حفظ الصلاحيات، وبتتطبق فورًا");
   await loadUsers();
 });
 const createSupervisor = act(async () => {
-  const name = $("newUserName").value.trim(), pin_code = $("newUserPin").value.trim();
+  const name = $("newUserName").value.trim(), pin_code = digits($("newUserPin").value).trim();
   if (!name || !pin_code) { showToast("أدخل الاسم ورمز الدخول"); return; }
   await api("/api/users", { method: "POST", body: JSON.stringify({ name, pin_code, role: "supervisor", permissions: readPerms("np") }) });
   showToast("تمت إضافة المشرفة بنجاح");
@@ -1532,14 +1572,19 @@ const downloadBackup = act(async () => {
   showToast("تم تحميل النسخة الاحتياطية");
 });
 const exportOrdersCsv = act(async () => {
-  const res = await api("/api/orders?status=all&offset=0");
-  const rows = res.orders || [];
+  const rows = [];
+  let more = true;
+  while (more) {
+    const res = await api("/api/orders?status=all&offset=" + rows.length);
+    rows.push(...(res.orders || []));
+    more = Boolean(res.has_more && res.orders.length);
+  }
   const header = ["رقم الفاتورة", "العميل", "التليفون", "المحافظة", "الحالة", "الإجمالي", "المدفوع", "المتبقي", "موعد التسليم", "التاريخ"];
   const csv = "\uFEFF" + [header, ...rows.map((o) => [
     o.order_number, o.customer_name, o.customer_phone, o.governorate || "",
     STATUS_LABELS[o.status] || o.status, o.total_amount, o.paid_amount, o.remaining_amount,
     o.delivery_date || "", String(o.created_at || "").slice(0, 10)
-  ])].map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  ])].map((r) => r.map((v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
   const a = document.createElement("a");
   a.href = url; a.download = `sotoury-orders-${todayStr()}.csv`;
