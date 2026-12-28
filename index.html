@@ -885,23 +885,56 @@ async function loadCashbox() {
 
 const STORE_STATUS = { pending_payment_review: "بانتظار مراجعة التحويل", confirmed: "اتأكد واتعمل فاتورة", cancelled: "ملغي" };
 const SPEC = { bw: "أبيض وأسود", color: "ألوان", single: "وش واحد", double: "وش وظهر", none: "بدون تقفيل", staple: "تدبيس", spiral: "تكعيب سلك", softcover: "سوفت كافر" };
+async function downloadStoreFile(fileId, fileName) {
+  if (!fileId) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/uploads/${encodeURIComponent(fileId)}`, {
+      headers: token ? { Authorization: "Bearer " + token } : {},
+    });
+    if (!res.ok) throw new Error("تعذر تحميل الملف");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName || "print-file.pdf";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast("جاري تحميل الملف");
+  } catch (e) {
+    showToast(e.message || "تعذر تحميل الملف");
+  }
+}
+
 async function loadStore() {
   const res = await api("/api/store-orders");
   $("storeList").innerHTML = (res.orders || []).map((o) => {
     let items = [];
     try { items = JSON.parse(o.items_json) || []; } catch {}
     const lines = items.map((i) => {
-      const m = i.meta;
-      const spec = m ? [m.paper_size, SPEC[m.print_type], SPEC[m.sides], SPEC[m.binding_type], m.has_cover ? "غلاف منفصل" : ""].filter(Boolean).join("، ") : "";
-      return `<div>${esc(i.title)} × ${esc(i.qty)} = ${fmt(i.line_total)} ج.م ${spec ? "(" + esc(spec) + ")" : ""}</div>`;
+      const m = i.meta || {};
+      const spec = [m.paper_size, SPEC[m.print_type], SPEC[m.sides], SPEC[m.binding_type], m.has_cover ? "غلاف منفصل" : ""].filter(Boolean).join("، ");
+      const mainFileBtn = m.print_file_id
+        ? `<button class="btn btn-outline btn-sm" data-fid="${esc(m.print_file_id)}" data-fname="${esc(m.print_file_name || 'file.pdf')}" onclick="downloadStoreFile(this.dataset.fid, this.dataset.fname)">تحميل الملف</button>`
+        : "";
+      const coverFileBtn = m.cover_file_id
+        ? `<button class="btn btn-outline btn-sm" data-fid="${esc(m.cover_file_id)}" data-fname="${esc(m.cover_file_name || 'cover')}" onclick="downloadStoreFile(this.dataset.fid, this.dataset.fname)">تحميل الغلاف</button>`
+        : "";
+      return `<div style="margin-bottom:6px;">
+        <div>${esc(i.title)} × ${esc(i.qty)} = ${fmt(i.line_total)} ج.م ${spec ? "(" + esc(spec) + ")" : ""}</div>
+        ${(mainFileBtn || coverFileBtn) ? `<div class="row" style="margin-top:4px;">${mainFileBtn}${coverFileBtn}</div>` : ""}
+      </div>`;
     }).join("");
+    const waText = `أهلاً ${o.customer_name}، تم استلام طلبك رقم ${o.order_number} من سطوري.\nالإجمالي شامل الشحن: ${o.total_amount} ج.م\nالمحافظة: ${o.governorate}\nالعنوان: ${o.address_details}`;
+    const waUrl = `https://wa.me/${esc(waPhone(o.customer_phone))}?text=${encodeURIComponent(waText)}`;
     const pending = o.status === "pending_payment_review";
     const ok = pending && can("record_payments") ? `<button class="btn btn-success btn-sm" onclick="storeAction(${Number(o.id)}, 'confirm')">تأكيد الدفع وعمل فاتورة</button>` : "";
     const no = pending && can("edit_orders") ? `<button class="btn btn-danger btn-sm" onclick="storeAction(${Number(o.id)}, 'cancel')">إلغاء الطلب</button>` : "";
     return `<div class="card"><b>${esc(o.order_number)} - ${esc(o.customer_name)}</b> <span class="badge badge-primary">${esc(STORE_STATUS[o.status] || o.status)}</span>
       <div class="hint">${esc(o.customer_phone)} | ${esc(o.governorate)} | ${esc(o.address_details)}</div>${lines}
       <div>الشحن: ${fmt(o.shipping_cost)} ج.م | <b>الإجمالي: ${fmt(o.total_amount)} ج.م</b></div>
-      <div class="row"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(waPhone(o.customer_phone))}">واتساب العميل</a>${ok}${no}</div></div>`;
+      <div class="row"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href="${waUrl}">واتساب العميل</a>${ok}${no}</div></div>`;
   }).join("") || `<div class="card">لا توجد طلبات من الموقع</div>`;
 }
 const storeAction = act(async (id, action) => {
