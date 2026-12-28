@@ -793,7 +793,7 @@ async function login() {
     err.textContent = e.message;
   } finally { btn.disabled = false; }
 }
-function logout() { forceLogout(); }
+async function logout() { try { await api("/api/auth/logout", { method: "POST" }); } catch {} forceLogout(); }
 
 function openTab(tabId) {
   document.querySelectorAll(".tab-section").forEach((s) => s.classList.add("hidden"));
@@ -931,6 +931,8 @@ async function loadStore() {
         ${(mainFileBtn || coverFileBtn) ? `<div class="row" style="margin-top:4px;">${mainFileBtn}${coverFileBtn}</div>` : ""}
       </div>`;
     }).join("");
+    const rc = items.find((i) => i.receipt_file_id);
+    const receiptBtn = rc ? `<div class="row"><button class="btn btn-outline btn-sm" data-fid="${esc(rc.receipt_file_id)}" data-fname="${esc(rc.receipt_file_name)}" onclick="downloadStoreFile(this.dataset.fid, this.dataset.fname)">تحميل إيصال التحويل</button></div>` : `<div class="hint">لا يوجد إيصال مرفوع</div>`;
     const waText = `أهلاً ${o.customer_name}، تم استلام طلبك رقم ${o.order_number} من سطوري.\nالإجمالي شامل الشحن: ${o.total_amount} ج.م\nالمحافظة: ${o.governorate}\nالعنوان: ${o.address_details}`;
     const waUrl = `https://wa.me/${esc(waPhone(o.customer_phone))}?text=${encodeURIComponent(waText)}`;
     const pending = o.status === "pending_payment_review";
@@ -938,7 +940,7 @@ async function loadStore() {
     const no = pending && can("edit_orders") ? `<button class="btn btn-danger btn-sm" onclick="storeAction(${Number(o.id)}, 'cancel')">إلغاء الطلب</button>` : "";
     return `<div class="card"><b>${esc(o.order_number)} - ${esc(o.customer_name)}</b> <span class="badge badge-primary">${esc(STORE_STATUS[o.status] || o.status)}</span>
       <div class="hint">${esc(o.customer_phone)} | ${esc(o.governorate)} | ${esc(o.address_details)}</div>${lines}
-      <div>الشحن: ${fmt(o.shipping_cost)} ج.م | <b>الإجمالي: ${fmt(o.total_amount)} ج.م</b></div>
+      <div>الشحن: ${fmt(o.shipping_cost)} ج.م | <b>الإجمالي: ${fmt(o.total_amount)} ج.م</b></div>${receiptBtn}
       <div class="row"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href="${waUrl}">واتساب العميل</a>${ok}${no}</div></div>`;
   }).join("") || `<div class="card">لا توجد طلبات من الموقع</div>`;
 }
@@ -1398,7 +1400,7 @@ function applyPrintTemplate(i) {
 const savePrintTemplate = act(async () => {
   const title = $("tplTitle").value.trim();
   if (!title) { showToast("أدخل اسم القالب"); return; }
-  await api("/api/print/templates", { method: "POST", body: JSON.stringify({ title, ...printSpec() }) });
+  await api("/api/print/templates", { method: "POST", body: JSON.stringify({ title, ...printSpec(), pages: printSpec().pdf_pages }) });
   $("tplTitle").value = "";
   showToast("تم حفظ القالب");
   await loadPrintTemplates();
