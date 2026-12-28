@@ -888,7 +888,7 @@ const SPEC = { bw: "أبيض وأسود", color: "ألوان", single: "وش و�
 async function downloadStoreFile(fileId, fileName) {
   if (!fileId) return;
   try {
-    const res = await fetch(`${API_BASE}/api/uploads/${encodeURIComponent(fileId)}`, {
+    const res = await fetch(`${API_BASE}/api/admin/uploads/${encodeURIComponent(fileId)}`, {
       headers: token ? { Authorization: "Bearer " + token } : {},
     });
     if (!res.ok) throw new Error("تعذر تحميل الملف");
