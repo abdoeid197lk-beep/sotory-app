@@ -31,7 +31,8 @@
       --shadow: 0 4px 20px rgba(43, 38, 34, 0.05);
       --sidebar-w: 250px;
     }
-
+    input[type="file"] { padding: 7px 10px; font-size: 12px; }
+    
     body.dark {
       --bg: #161513;
       --surface: #211F1C;
@@ -440,8 +441,15 @@
           <div id="prodFormBox" class="hidden" style="border-top:1px solid var(--border);padding-top:12px;">
             <label for="prodName">اسم المنتج</label>
             <input id="prodName" maxlength="120" placeholder="مثال: نوت بوك جلد" />
-            <label for="prodImage">رابط صورة المنتج (اختياري)</label>
-            <input id="prodImage" placeholder="https://..." />
+            <label for="prodImageFile">رفع صورة المنتج (اختياري — تليجرام)</label>
+            <div class="row" style="margin-bottom:6px;">
+              <input id="prodImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="margin:0;flex:1;" onchange="uploadProductImage(this)" />
+              <button type="button" id="btnClearProdImg" class="btn btn-outline btn-sm hidden" onclick="clearProductImage()">إزالة</button>
+            </div>
+            <div id="prodImgStatus" class="hint">الحد الأقصى 10 ميجابايت</div>
+            <img id="prodImgPreview" class="prod-thumb hidden" alt="معاينة الصورة" style="width:72px;height:72px;margin-bottom:8px;" />
+            <label for="prodImage">رابط صورة المنتج (تلقائي أو يدوي)</label>
+            <input id="prodImage" placeholder="https://..." oninput="syncProdImagePreview()" />
             <div class="grid-3">
               <div><label for="prodWholesale">سعر الجملة</label><input id="prodWholesale" type="number" min="0" value="0" oninput="suggestPrice()" /></div>
               <div><label for="prodPkg">سعر التغليف</label><input id="prodPkg" type="number" min="0" value="5" oninput="suggestPrice()" /></div>
@@ -658,6 +666,64 @@ const waPhone = (p) => { let d = digits(p).replace(/\D/g, ""); if (d.startsWith(
 const safeUrl = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? u : "");
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
+let uploadingProdImage = false;
+
+function syncProdImagePreview() {
+  const url = safeUrl($("prodImage")?.value.trim());
+  const img = $("prodImgPreview");
+  const clearBtn = $("btnClearProdImg");
+  if (!img || !clearBtn) return;
+  if (url) {
+    img.src = url;
+    img.classList.remove("hidden");
+    clearBtn.classList.remove("hidden");
+  } else {
+    img.removeAttribute("src");
+    img.classList.add("hidden");
+    clearBtn.classList.add("hidden");
+  }
+}
+
+function clearProductImage() {
+  if ($("prodImage")) $("prodImage").value = "";
+  if ($("prodImageFile")) $("prodImageFile").value = "";
+  if ($("prodImgStatus")) $("prodImgStatus").textContent = "الحد الأقصى 10 ميجابايت";
+  syncProdImagePreview();
+}
+
+async function uploadProductImage(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    showToast("الحد الأقصى للصورة 10 ميجابايت");
+    input.value = "";
+    return;
+  }
+  uploadingProdImage = true;
+  if ($("prodImgStatus")) $("prodImgStatus").textContent = "جاري رفع الصورة...";
+  try {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(API_BASE + "/api/admin/uploads", {
+      method: "POST",
+      headers: token ? { Authorization: "Bearer " + token } : {},
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.image_url) throw new Error(data.error || "تعذر رفع الصورة");
+    $("prodImage").value = data.image_url;
+    syncProdImagePreview();
+    if ($("prodImgStatus")) $("prodImgStatus").textContent = "تم الرفع وحفظ الرابط";
+    showToast("تم رفع صورة المنتج");
+  } catch (e) {
+    if ($("prodImgStatus")) $("prodImgStatus").textContent = e.message || "فشل الرفع";
+    showToast(e.message || "فشل رفع الصورة");
+  } finally {
+    uploadingProdImage = false;
+    input.value = "";
+  }
+} 
+  
 const TAB_TITLES = {
   tabDashboard: "الرئيسية",
   tabOrders: "الفواتير والأوردرات",
@@ -1018,6 +1084,7 @@ async function loadProducts() {
 }
 const showCostFields = (show) => ["prodWholesale", "prodPkg"].forEach((id) => $(id).parentElement.classList.toggle("hidden", !show));
 function toggleProdForm() {
+  clearProductImage();
   showCostFields(true);
   const box = $("prodFormBox");
   if (box.classList.contains("hidden")) {
@@ -1038,6 +1105,8 @@ function editProduct(id) {
   productColorsDraft = (p.colors || []).map((c) => ({ id: c.id, color_name: c.color_name, qty: c.qty }));
   renderColorRows();
   $("prodName").value = p.name; $("prodImage").value = p.image_url || "";
+  syncProdImagePreview();
+  if ($("prodImgStatus")) $("prodImgStatus").textContent = "الحد الأقصى 10 ميجابايت";
   $("prodWholesale").value = p.wholesale_price || 0; $("prodPkg").value = p.packaging_cost || 0;
   $("prodQty").value = p.total_qty || 0; $("prodPrice").value = p.selling_price || 0; $("prodThreshold").value = p.low_stock_threshold ?? 3;
   $("prodComparePrice").value = p.compare_at_price ?? ""; $("prodDiscountBadge").value = p.discount_badge ?? "";
@@ -1073,7 +1142,10 @@ function suggestPrice() {
   if (!prodPriceTouched) $("prodPrice").value = s;
 }
 const saveProduct = act(async () => {
+  if (uploadingProdImage) { showToast("انتظر حتى يكتمل رفع الصورة"); return; }
   const name = $("prodName").value.trim();
+  const imgUrl = $("prodImage").value.trim();
+  if (imgUrl && !safeUrl(imgUrl)) { showToast("رابط الصورة لازم يبدأ بـ http:// أو https://"); return; }
   if (!name) { showToast("اكتب اسم المنتج"); return; }
   const total = Number($("prodQty").value) || 0;
   const colors = productColorsDraft.filter((c) => c.color_name.trim());
